@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173f35">
+<title>Mesa Certa — Gestão de Restaurante</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mesa Certa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Mesas, comandas, caixa e estoque do seu restaurante.">
+<style>
+:root{--green:#173f35;--green2:#22604f;--green3:#2f7a64;--mint:#eaf4f0;--cream:#f6f4ee;--ink:#17211d;--muted:#66706b;--line:#e1e7e3;--amber:#d98c2b;--amber-bg:#fff3df;--red:#b8473d;--red-bg:#fbebe9;--white:#fff;--shadow:0 1px 2px #173f350d,0 8px 24px #173f350f;--r:14px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--green3);outline-offset:2px}
+.ic{width:18px;height:18px;flex:none}
+.app{min-height:100vh;display:grid;grid-template-columns:236px 1fr}
+.sidebar{position:sticky;top:0;height:100vh;padding:22px 14px;background:var(--green);color:#fff;display:flex;flex-direction:column}
+.brand{font-size:20px;font-weight:800;margin:0 10px 26px;letter-spacing:-.01em}.brand small{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#a9cfc1;margin-top:2px}
+.nav{display:grid;gap:4px}.nav button{display:flex;align-items:center;gap:11px;border:0;background:transparent;color:#cfe1da;text-align:left;padding:11px 12px;border-radius:10px;font-weight:550}
+.nav button:hover{background:#ffffff12;color:#fff}.nav button.active{background:#ffffff1f;color:#fff}
+.nav .count{margin-left:auto;background:var(--amber);color:#fff;font-size:11px;font-weight:800;border-radius:20px;padding:1px 7px}
+.sidebar-foot{margin-top:auto;padding:12px 10px 0;font-size:12px;color:#a9c7bc;border-top:1px solid #ffffff1a}
+.cash-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px}
+.cash-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.cash-pill.on{background:#e3f3ec;color:#21705a}.cash-pill.off{background:var(--red-bg);color:var(--red)}
+.main{min-width:0}
+.topbar{min-height:68px;padding:env(safe-area-inset-top) 26px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffffffeb;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.topbar h1{font-size:19px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topbar .sub{font-size:12px;color:var(--muted);font-weight:500}
+.top-right{display:flex;align-items:center;gap:10px}
+.role select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:600}
+.content{padding:24px 26px 40px;max-width:1400px;margin:auto}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--amber-bg);border:1px solid #f0d49c;border-radius:12px;padding:11px 14px;margin-bottom:18px;color:#7a5210}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.stat span{color:var(--muted);font-size:13px;font-weight:550}.stat strong{display:block;font-size:24px;margin-top:4px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.stat small{color:var(--muted);font-size:12px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.section-head h2,.card h2{margin:0;font-size:17px}.card>h2{margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:10px 14px;font-weight:650;white-space:nowrap;transition:background .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--green2);color:#fff}.btn.primary:hover{background:var(--green)}
+.btn.secondary{background:var(--mint);color:var(--green2)}.btn.secondary:hover{background:#dcece5}
+.btn.danger{background:var(--red-bg);color:var(--red)}.btn.danger:hover{background:#f6dcd8}
+.btn.ghost{background:#fff;border:1px solid var(--line)}.btn.ghost:hover{background:#f4f7f5}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--green2);border-color:var(--green2);color:#fff}
+.tables{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.table-card{min-height:168px;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s,box-shadow .12s;border-top:4px solid #6fb197;text-align:left;font:inherit}
+.table-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #173f351c}
+.table-card.busy{border-top-color:var(--amber)}.table-card.late{border-top-color:var(--red)}
+.table-card h3{margin:0;font-size:17px}
+.badge{display:inline-flex;align-items:center;width:max-content;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700}
+.badge.free,.badge.ok{background:#e3f3ec;color:#21705a}.badge.busy,.badge.low{background:var(--amber-bg);color:#93601b}.badge.cancel,.badge.late{background:var(--red-bg);color:#a23d34}.badge.gray{background:#eef1ef;color:var(--muted)}
+.amount{font-size:22px;font-weight:800;margin:auto 0 0;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meta{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
+.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.field{display:grid;gap:6px;align-content:start}.field.full{grid-column:1/-1}
+.field label,.lbl{font-size:13px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea,.input{width:100%;border:1px solid #cfd8d3;border-radius:10px;padding:10px 12px;background:#fff}
+.field textarea{min-height:72px;resize:vertical}
+.check{display:flex;align-items:center;gap:8px;font-weight:550}.check input{width:18px;height:18px;accent-color:var(--green2)}
+.search{padding:9px 12px;border:1px solid var(--line);border-radius:10px;min-width:220px;background:#fff}
+.modal-back{position:fixed;inset:0;background:#0b1e18a6;display:grid;place-items:center;padding:16px;z-index:20}.modal-back.anim{animation:fade .15s}.modal-back.anim .modal{animation:pop .18s}
+.modal{background:#fff;width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:18px;padding:22px;box-shadow:0 25px 60px #0005}
+.modal.wide{width:min(1040px,100%)}.modal.sm{width:min(420px,100%)}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}.modal-head h2{margin:0;font-size:20px}
+.close{border:0;background:#edf1ef;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;flex:none}
+.order-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.product-pick{border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:70px}
+.product-pick:hover:not(:disabled){border-color:var(--green3);background:var(--mint)}
+.product-pick strong{font-size:14px;line-height:1.25}.product-pick span{font-size:12px;color:var(--muted)}
+.product-pick .price{font-weight:700;color:var(--green2);font-size:13px;margin-top:auto}
+.product-pick.low .stk{color:#93601b}.product-pick:disabled .stk{color:var(--red)}
+.cart{background:#f6f8f7;border-radius:12px;padding:14px}
+.cart-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.cart-row .note{font-size:12px;color:#8a5a14;font-style:italic}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:28px;height:28px;border:0;border-radius:8px;background:#dfe9e5;font-weight:800}.qty b{min-width:18px;text-align:center}
+.icon-btn{border:0;background:transparent;color:var(--muted);width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center}.icon-btn:hover{background:#e7ecea;color:var(--ink)}
+.empty{padding:34px 12px;text-align:center;color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.total-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-variant-numeric:tabular-nums}
+.total-row.grand{font-size:20px;font-weight:800;border-top:2px solid var(--line);margin-top:8px;padding-top:12px}
+.total-row.muted{color:var(--muted);font-size:14px}
+.pay-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pay-quick button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:12px 6px;font-weight:700}
+.pay-quick button:hover:not(:disabled){border-color:var(--green3);background:var(--mint)}
+.pay-entry{display:flex;align-items:center;justify-content:space-between;background:var(--mint);border-radius:10px;padding:8px 12px;margin-top:6px}
+.remaining{border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+.remaining.due{background:var(--amber-bg);color:#7a5210}.remaining.done{background:#e3f3ec;color:#21705a}
+.bar-row{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.bar{height:10px;background:#edf2ef;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green3);border-radius:6px}
+.hours{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:10px}
+.hours .h{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.hours .h i{display:block;width:100%;max-width:38px;background:var(--green3);border-radius:5px 5px 0 0;min-height:2px}.hours .h span{font-size:10px;color:var(--muted)}
+.danger-text{color:var(--red)}.ok-text{color:#21705a}
+.toasts{position:fixed;right:20px;bottom:20px;display:grid;gap:8px;z-index:60}
+.toast{background:var(--green);color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 30px #0003;animation:pop .2s;font-weight:550;max-width:340px}.toast.err{background:var(--red)}
+.mobile-nav{display:none}.cart-jump{display:none}
+#print{display:none}
+.auth-page{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#2f7a64 0,#173f35 55%,#0f2c25 100%)}
+.auth-box{width:min(440px,100%);background:#fff;border-radius:22px;padding:28px;box-shadow:0 30px 70px #0005}
+.auth-box h1{margin:0;font-size:26px;letter-spacing:-.02em}.brandline{color:var(--muted);margin:4px 0 20px}
+.auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#edf2ef;padding:4px;border-radius:12px;margin-bottom:18px;gap:2px}.auth-tabs.two{grid-template-columns:1fr 1fr}
+.auth-tabs button{border:0;padding:9px 4px;background:transparent;border-radius:9px;font-weight:600;color:var(--muted);font-size:14px}.auth-tabs button.active{background:#fff;color:var(--ink);box-shadow:0 2px 8px #0001}
+.linkish{border:0;background:none;color:var(--green2);font-weight:600;padding:8px 0;text-decoration:underline;display:block}
+.setup-code{background:var(--green);color:#e6f4ee;border-radius:12px;padding:14px;font:800 26px/1 ui-monospace,Consolas,monospace;letter-spacing:.25em;text-align:center}
+.sync-pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap}.sync-pill.ok{background:#eef1ef;color:var(--muted)}.sync-pill.saving{background:var(--amber-bg);color:#93601b}.sync-pill.error{background:var(--red-bg);color:var(--red)}
+.user-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:24px;padding:4px 12px 4px 4px;text-align:left}
+.user-btn small{display:block;font-size:11px;color:var(--muted);line-height:1.1}.user-btn strong{font-size:13px;line-height:1.1;display:block}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--green2);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+@media(max-width:540px){.hide-sm{display:none!important}.sync-pill.ok{display:none}.user-btn{padding:4px}.top-right .cash-pill{display:none}}
+@media(max-width:900px){
+ .app{grid-template-columns:1fr}.sidebar{display:none}.topbar{padding:0 14px;height:60px}.content{padding:14px 12px 92px}
+ .order-layout,.split{grid-template-columns:1fr}.products{max-height:none}
+ .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:10;overflow-x:auto;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .mobile-nav button{flex:1 0 52px;border:0;background:none;font-size:11px;color:var(--muted);padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600}
+ .mobile-nav button.active{color:var(--green2)}.mobile-nav .ic{width:21px;height:21px}
+ .toasts{bottom:84px;right:12px;left:12px}
+ .modal{padding:18px;border-radius:16px}
+ .cart-jump{display:flex;position:sticky;bottom:-18px;margin:12px -18px -18px;padding:12px 18px;background:var(--green2);color:#fff;border:0;width:calc(100% + 36px);justify-content:space-between;font-weight:700;z-index:2}.modal-back{padding:8px;align-items:end}
+}
+@media(max-width:540px){
+ .stats{grid-template-columns:1fr 1fr}.stat strong{font-size:19px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
+ .search{min-width:0;width:100%}table{font-size:13px}.pay-quick{grid-template-columns:1fr 1fr}.tables{grid-template-columns:1fr 1fr}
+ .role-label,.topbar .sub{display:none}.table-card{min-height:150px;padding:14px}
+}
+@media print{
+ body{background:#fff}#app,.toasts{display:none!important}
+ #print{display:block;width:72mm;font:12px/1.4 "Courier New",monospace;color:#000}
+ #print h3{text-align:center;margin:0 0 4px;font-size:14px}#print .c{text-align:center}
+ #print .l{display:flex;justify-content:space-between;gap:6px}#print hr{border:0;border-top:1px dashed #000;margin:6px 0}
+ @page{margin:4mm}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toasts" id="toasts"></div>
+<div id="print"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script src="config.js"></script>
+<script>
+/* ================= utilidades ================= */
+const KEY='mesa-certa-v2', OLD_KEY='mesa-certa-v1', METHODS=['Pix','Dinheiro','Débito','Crédito'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=v=>Math.round(((Number(v)||0)+Number.EPSILON)*100)/100;
+const sum=(a,k)=>(a||[]).reduce((s,x)=>s+(Number(k?x[k]:x)||0),0);
+const money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const parseMoney=v=>{v=String(v??'').trim().replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return Number(v)};
+const now=()=>new Date().toISOString();
+const dt=v=>v?new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—';
+const hm=v=>new Date(v).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const pad=n=>String(n).padStart(2,'0');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const mins=since=>Math.max(0,Math.floor((Date.now()-new Date(since))/60000));
+const elapsed=since=>{const m=mins(since);return m<60?`${m} min`:`${Math.floor(m/60)}h ${pad(m%60)}min`};
+const ICONS={
+ mesas:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ catalogo:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6M9 11h6"/>',
+ estoque:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+ caixa:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+ relatorios:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>',
+ historico:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ config:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ note:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+ print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+ swap:'<path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/>',
+ equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'
+};
+const icon=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+
+/* ================= dados ================= */
+function demo(){
+ const products=[['Coca-Cola lata','Bebidas',6,40,10],['Suco natural','Bebidas',9,25,6],['Água mineral','Bebidas',4,48,12],['Cerveja long neck','Bebidas',11,60,12],['Caipirinha','Bebidas',18,30,6],['Café espresso','Bebidas',5,80,15],
+  ['Hambúrguer da casa','Lanches',29,16,5],['X-Salada','Lanches',24,18,5],['Porção de fritas','Porções',22,20,5],['Isca de frango','Porções',34,14,4],
+  ['Filé executivo','Pratos',42,0,0,false],['Picanha na chapa','Pratos',89,10,3],['Salada da estação','Pratos',28,0,0,false],['Pudim','Sobremesas',12,10,3],['Petit gâteau','Sobremesas',19,8,3]]
+  .map((x,i)=>({id:'p'+i,name:x[0],category:x[1],price:x[2],stock:x[3],min:x[4],track:x[5]!==false,active:true}));
+ return{v:2,demo:true,settings:{restaurant:'Mesa Certa — Demonstração',serviceFee:10,adminPin:'',lateMinutes:90},products,
+  tables:Array.from({length:12},(_,i)=>freshTable(i+1)),history:[],cash:null,cashHistory:[],stockLog:[],role:'admin'};
+}
+function freshTable(id){return{id,status:'free',notes:'',openedAt:null,people:1,orders:[]}}
+function migrateV1(o){
+ const s=demo();s.demo=!!o.demo;s.role=o.role||'admin';
+ if(o.settings?.restaurant)s.settings.restaurant=o.settings.restaurant;
+ if(Array.isArray(o.products))s.products=o.products.map(p=>({track:true,...p}));
+ if(Array.isArray(o.tables))s.tables=o.tables.map(t=>({...freshTable(t.id),...t,people:1,orders:(t.orders||[]).map(x=>({note:'',...x}))}));
+ s.history=(o.history||[]).map(h=>({...h,subtotal:h.total,service:0,discount:0,people:1,payments:[{method:h.paymentMethod||'—',amount:h.total,received:h.received||h.total,change:h.change||0}]}));
+ const c=o.cash;
+ if(c&&(c.status==='open'||c.closedAt)){
+  const nc={id:uid(),status:c.status,opening:c.opening||0,openedAt:c.openedAt||now(),closedAt:c.closedAt||null,movements:(c.expenses||[]).map(e=>({type:'despesa',...e})),payments:c.payments||[]};
+  if(c.status==='open')s.cash=nc;else{nc.expected=cashSummary(nc).drawer;nc.counted=null;s.cashHistory.push(nc)}
+ }
+ return s;
+}
+function load(){
+ try{const v2=JSON.parse(localStorage.getItem(KEY));if(v2&&v2.v===2)return v2}catch{}
+ try{const v1=JSON.parse(localStorage.getItem(OLD_KEY));if(v1&&v1.tables){const m=migrateV1(v1);setTimeout(()=>toast('Dados da versão anterior importados'),400);return m}}catch{}
+ return demo();
+}
+let state=demo();
+
+/* ================= online (Supabase) ================= */
+const CFG=window.SUPABASE_CONFIG||{},API=String(CFG.url||'').trim().replace(/\/+$/,'');
+const configured=()=>/^https:\/\/[^\s/]+$/.test(API)&&String(CFG.anonKey||'').length>20;
+const SESSION_KEY='mesa-certa-session',MODE_KEY='mesa-certa-mode',OUTBOX='mesa-certa-outbox';
+let mode=null,session=null,me=null,authMode='login',authBusy=false,booting=true;
+const sync={version:0,base:null,dirty:false,pushing:false,status:'ok',timer:null,pendingRender:false};
+const online=()=>mode==='online';
+const PT_ERR=[[/invalid login credentials/i,'E-mail ou senha incorretos'],[/already registered|already been registered/i,'Este e-mail já está cadastrado. Use a aba Entrar'],[/email not confirmed/i,'Confirme seu e-mail (veja sua caixa de entrada) e depois entre'],[/password should be at least/i,'A senha precisa ter pelo menos 6 caracteres'],[/jwt expired|invalid jwt/i,'Sua sessão expirou. Entre novamente'],[/rate limit|too many/i,'Muitas tentativas. Aguarde um minuto'],[/failed to fetch|networkerror|load failed/i,'Sem conexão com a internet'],[/unable to validate email|invalid format/i,'E-mail inválido']];
+const ptErr=m=>{m=String(m||'Erro de conexão');for(const [re,t] of PT_ERR)if(re.test(m))return t;return m};
+let refreshing=null;
+async function api(path,{method='GET',body,prefer,auth=true}={}){
+ if(auth&&session&&session.expires_at-60000<Date.now())await refreshSession();
+ const headers={apikey:CFG.anonKey,'Content-Type':'application/json'};
+ if(auth&&session)headers.Authorization='Bearer '+session.access_token;
+ if(prefer)headers.Prefer=prefer;
+ let res;try{res=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)})}catch(e){const er=new Error(ptErr(e.message));er.offline=true;throw er}
+ const txt=await res.text();let data=null;try{data=txt?JSON.parse(txt):null}catch{data=txt}
+ if(!res.ok){
+  if(res.status===401&&auth&&session&&/jwt/i.test(JSON.stringify(data))){logout(true);}
+  const er=new Error(ptErr(data?.msg||data?.message||data?.error_description||data?.error||('Erro '+res.status)));er.status=res.status;throw er;
+ }
+ return data;
+}
+function setSession(s){session={access_token:s.access_token,refresh_token:s.refresh_token,user:s.user,expires_at:Date.now()+(s.expires_in||3600)*1000};localStorage.setItem(SESSION_KEY,JSON.stringify(session))}
+function refreshSession(){
+ if(!refreshing)refreshing=(async()=>{
+  try{const r=await fetch(API+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CFG.anonKey,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
+   const d=await r.json();if(!r.ok||!d.access_token){if(r.status>=400&&r.status<500)logout(true);throw new Error('Sessão expirada')}setSession(d)}
+  finally{refreshing=null}})();
+ return refreshing;
+}
+async function loadAccount(){
+ const rows=await api(`/rest/v1/profiles?id=eq.${session.user.id}&select=id,email,name,role,restaurant_id,restaurants(name,team_code)`);
+ if(!rows?.length){me=null;return false}
+ const p=rows[0];me={...p,restaurant_name:p.restaurants?.name||'',team_code:p.restaurants?.team_code||''};
+ await pullState();return true;
+}
+async function fetchRemote(){const r=await api(`/rest/v1/restaurant_state?restaurant_id=eq.${me.restaurant_id}&select=data,version`);return{data:r?.[0]?.data||{},version:Number(r?.[0]?.version||0)}}
+async function pullState(){
+ const r=await fetchRemote();let d=r.data,fix=false;
+ if(!d||d.v!==2){d=d&&Array.isArray(d.tables)&&d.tables.length?migrateV1(d):demo();d.settings.restaurant=me.restaurant_name||d.settings.restaurant;fix=true}
+ delete d.role;state=d;sync.base=clone(fix?r.data:d);sync.version=r.version;sync.dirty=false;
+ if(fix)save();
+}
+function save(){
+ if(!online()){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast('Não foi possível salvar: armazenamento cheio ou bloqueado','err')}return}
+ sync.dirty=true;setSync('saving');clearTimeout(sync.timer);sync.timer=setTimeout(push,250);
+}
+async function push(){
+ if(!online()||!me||sync.pushing||!sync.dirty)return;
+ sync.pushing=true;let merged=false;
+ try{
+  for(let i=0;i<8&&sync.dirty;i++){
+   const snap=clone(state);sync.dirty=false;
+   const r=await api('/rest/v1/rpc/save_state',{method:'POST',body:{p_data:snap,p_version:sync.version}});
+   if(r&&r.ok){sync.version=r.version;sync.base=snap;continue}
+   const remote=await fetchRemote();               // outro aparelho salvou antes: mescla e tenta de novo
+   state=sanitize(merge3(sync.base,state,remote.data));sync.base=remote.data;sync.version=remote.version;sync.dirty=true;merged=true;
+  }
+  setSync(sync.dirty?'saving':'ok');
+ }catch(e){
+  if(e.status&&e.status<500&&!e.offline){toast(e.message,'err');try{await pullState()}catch{}merged=true;setSync('ok')}
+  else{sync.dirty=true;setSync('error')}
+ }finally{
+  sync.pushing=false;
+  if(merged)softRender();
+  if(sync.dirty&&online()){clearTimeout(sync.timer);sync.timer=setTimeout(push,sync.status==='error'?4000:150)}
+ }
+}
+async function poll(){
+ if(!online()||!me||sync.pushing||sync.dirty||document.hidden)return;
+ try{
+  const r=await api(`/rest/v1/restaurant_state?restaurant_id=eq.${me.restaurant_id}&select=version`);const v=Number(r?.[0]?.version);
+  if(r?.length&&v!==sync.version){const remote=await fetchRemote();if(sync.pushing||sync.dirty)return;
+   state=sanitize(merge3(sync.base,state,remote.data));sync.base=remote.data;sync.version=remote.version;softRender()}
+  if(sync.status==='error')setSync('ok');
+ }catch(e){if(e.offline)setSync('error')}
+}
+const FORM_MODALS=['product','stock','openCash','movement','closeCash','transfer','pin','profile'];
+function softRender(){if(dialog||(modal&&FORM_MODALS.includes(modal.type))){sync.pendingRender=true;return}render()}
+function setSync(s){sync.status=s;const e=$('#syncPill');if(e){e.className='sync-pill '+s;e.textContent={ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[s]}}
+/* mescla de 3 vias: base = última versão do servidor que este aparelho conhece */
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const keyed=a=>Array.isArray(a)&&a.length>0&&a.every(x=>isObj(x)&&x.id!=null);
+function merge3(b,l,r){
+ if(same(l,b))return clone(r);if(same(r,b)||same(l,r))return l;
+ if(Array.isArray(l)&&Array.isArray(r)&&(keyed(l)||keyed(r)||keyed(b))){
+  const bm=new Map((Array.isArray(b)?b:[]).filter(isObj).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),out=[];
+  for(const x of r){if(lm.has(x.id))out.push(bm.has(x.id)?merge3(bm.get(x.id),lm.get(x.id),x):lm.get(x.id));else if(!(bm.has(x.id)&&same(bm.get(x.id),x)))out.push(x)}
+  const fresh=l.filter(x=>!rm.has(x.id)&&!bm.has(x.id));
+  return fresh.length?(fresh.includes(l[0])?fresh.concat(out):out.concat(fresh)):out;
+ }
+ if(isObj(l)&&isObj(r)&&isObj(b)){
+  const o={};
+  for(const k of new Set([...Object.keys(r),...Object.keys(l)])){
+   if(k==='stock'&&[b[k],l[k],r[k]].every(v=>typeof v==='number')){o[k]=r[k]+(l[k]-b[k]);continue}
+   if(!(k in l)){if(!(k in b&&same(b[k],r[k])))o[k]=r[k];continue}
+   if(!(k in r)){if(!(k in b&&same(b[k],l[k])))o[k]=l[k];continue}
+   o[k]=merge3(b[k],l[k],r[k]);
+  }
+  return o;
+ }
+ return l;
+}
+function sanitize(s){
+ (s.tables||[]).forEach(t=>{const act=(t.orders||[]).filter(o=>o.status!=='cancelled');if(t.status==='free'&&act.length){t.status='busy';t.openedAt=t.openedAt||now()}});
+ s.tables&&s.tables.sort((a,b)=>a.id-b.id);return s;
+}
+/* vendas: registro permanente na tabela sales */
+const outbox=()=>{try{return JSON.parse(localStorage.getItem(OUTBOX))||[]}catch{return[]}};
+function queueSale(rec){if(!online())return;const q=outbox();q.push({id:rec.id,restaurant_id:me.restaurant_id,closed_at:rec.closedAt,total:rec.total,data:rec});localStorage.setItem(OUTBOX,JSON.stringify(q));flushOutbox()}
+let flushing=false;
+async function flushOutbox(){
+ const q=outbox().filter(x=>me&&x.restaurant_id===me.restaurant_id);if(!q.length||!online()||flushing)return;flushing=true;
+ try{await api('/rest/v1/sales?on_conflict=id',{method:'POST',body:q,prefer:'resolution=ignore-duplicates,return=minimal'});const ids=new Set(q.map(x=>x.id));localStorage.setItem(OUTBOX,JSON.stringify(outbox().filter(x=>!ids.has(x.id))));Object.keys(salesCache).forEach(k=>delete salesCache[k])}catch{}
+ finally{flushing=false}
+}
+const salesCache={};
+function getSales(key,since){
+ if(!online())return state.history.filter(h=>new Date(h.closedAt).getTime()>=since);
+ const c=salesCache[key];
+ if(!c||(!c.loading&&Date.now()-c.at>30000)){
+  salesCache[key]={loading:true,rows:c?.rows||null,at:Date.now()};
+  api(`/rest/v1/sales?select=data&order=closed_at.desc&limit=${key==='hist'?300:5000}${since?`&closed_at=gte.${encodeURIComponent(new Date(since).toISOString())}`:''}`)
+   .then(r=>{salesCache[key]={rows:r.map(x=>x.data),at:Date.now()};if(!modal&&!dialog)render()})
+   .catch(e=>{salesCache[key]={rows:c?.rows||[],at:Date.now(),error:e.message};render()});
+ }
+ const rows=salesCache[key].rows;if(!rows)return null;
+ const ids=new Set(rows.map(r=>r.id)),extra=state.history.concat(outbox().map(o=>o.data)).filter(h=>!ids.has(h.id)&&new Date(h.closedAt).getTime()>=since&&(ids.add(h.id),true));
+ return extra.concat(rows).sort((a,b)=>new Date(b.closedAt)-new Date(a.closedAt));
+}
+const findRecord=id=>state.history.find(x=>x.id===id)||Object.values(salesCache).flatMap(c=>c.rows||[]).find(x=>x.id===id)||outbox().map(o=>o.data).find(x=>x.id===id);
+
+/* ================= login / cadastro ================= */
+function inviteCode(){try{return(new URLSearchParams(location.search).get('codigo')||'').toUpperCase()}catch{return''}}
+function authScreen(){
+ if(!configured())return `<div class="auth-page"><div class="auth-box"><h1>Mesa Certa</h1><p class="brandline">Gestão de restaurante</p>
+  <div class="banner" style="display:block">O acesso online ainda não foi configurado. Siga o arquivo <strong>LEIA-ME-ONLINE.txt</strong> e preencha o <strong>config.js</strong>.</div>
+  <button class="btn ghost block" onclick="startLocal()">Testar sem internet (somente neste aparelho)</button></div></div>`;
+ if(session&&!me){
+  const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}'),code=inviteCode()||pend.code||'';
+  if(authMode==='login')authMode=code||pend.mode==='staff'?'staff':'owner';
+  const staff=authMode==='staff';
+  return `<div class="auth-page"><div class="auth-box"><h1>Quase lá</h1><p class="brandline">${esc(session.user?.email||'')} ainda não está ligado a um restaurante.</p>
+  <div class="auth-tabs two">${[['owner','Sou proprietário'],['staff','Sou garçom']].map(([k,v])=>`<button class="${authMode===k?'active':''}" onclick="authMode='${k}';render()">${v}</button>`).join('')}</div>
+  <form id="authForm" class="form-grid" onsubmit="event.preventDefault();finishOnboarding()">
+  <div class="field full"><label>Seu nome</label><input name="name" required value="${esc(pend.name||session.user?.user_metadata?.name||'')}"></div>
+  ${staff?`<div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
+  :`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required value="${esc(pend.restaurant||'')}"></div><label class="check field full"><input type="checkbox" name="sample" ${pend.sample===false?'':'checked'}> Começar com cardápio de exemplo</label>`}
+  <div class="field full"><button id="authButton" class="btn primary block" ${authBusy?'disabled':''}>${authBusy?'Aguarde…':'Continuar'}</button></div></form>
+  <button class="btn ghost block" style="margin-top:8px" onclick="logout()">Sair</button></div></div>`;
+ }
+ const code=inviteCode();if(code&&authMode==='login'&&!authScreen.seen){authMode='staff';authScreen.seen=true}
+ const labels={login:'Entrar',owner:'Criar restaurante',staff:'Sou garçom'};
+ return `<div class="auth-page"><div class="auth-box"><h1>Mesa Certa</h1><p class="brandline">${authMode==='owner'?'Cadastre seu restaurante — você será o proprietário':authMode==='staff'?'Crie seu acesso de garçom com o código do restaurante':'Acesse a conta do seu restaurante'}</p>
+ <div class="auth-tabs">${Object.entries(labels).map(([k,v])=>`<button class="${authMode===k?'active':''}" onclick="authMode='${k}';render()">${v}</button>`).join('')}</div>
+ <form id="authForm" class="form-grid" onsubmit="event.preventDefault();submitAuth()">
+ ${authMode!=='login'?`<div class="field full"><label>Seu nome</label><input name="name" required autocomplete="name" placeholder="Como vai aparecer nas comandas"></div>`:''}
+ ${authMode==='owner'?`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required placeholder="Ex.: Restaurante Sabor da Casa"></div>`:''}
+ ${authMode==='staff'?`<div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
+ <div class="field full"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
+ <div class="field full"><label>Senha</label><input name="password" type="password" minlength="6" required autocomplete="${authMode==='login'?'current-password':'new-password'}"></div>
+ ${authMode==='owner'?`<label class="check field full"><input type="checkbox" name="sample" checked> Começar com cardápio de exemplo (dá para apagar depois)</label>`:''}
+ <div class="field full"><button id="authButton" class="btn primary block" style="padding:13px" ${authBusy?'disabled':''}>${authBusy?'Aguarde…':labels[authMode]==='Sou garçom'?'Criar meu acesso':labels[authMode]}</button></div></form>
+ ${authMode==='login'?`<button class="linkish" onclick="forgotPassword()">Esqueci minha senha</button>`:''}
+ <p class="meta" style="margin-bottom:0">Cada pessoa tem seu próprio e-mail e senha. Nunca compartilhe a senha do proprietário.</p>${canInstall()?`<button class="btn ghost block" style="margin-top:12px" onclick="installApp()">📲 Instalar o app neste aparelho</button>`:''}</div></div>`;
+}
+async function submitAuth(){
+ const f=new FormData($('#authForm')),email=String(f.get('email')).trim(),password=f.get('password'),name=(f.get('name')||'').trim();
+ authBusy=true;render();
+ try{
+  if(authMode==='login'){setSession(await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}}))}
+  else{
+   localStorage.setItem('mesa-certa-pending',JSON.stringify({name,restaurant:f.get('restaurant')||'',code:(f.get('code')||'').toUpperCase(),sample:f.get('sample')==='on',mode:authMode}));
+   const r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}});
+   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Confirme e depois entre aqui.')}
+   setSession(r);
+  }
+  const has=await loadAccount();
+  if(!has){const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}');if(pend.mode&&pend.mode!=='login'){authMode=pend.mode;await completeOnboarding(pend)}}
+  if(me)afterLogin();
+ }catch(e){toast(e.message,'err')}
+ authBusy=false;render();
+}
+async function finishOnboarding(){
+ const f=new FormData($('#authForm')),staff=!!f.get('code');
+ authBusy=true;render();
+ try{await completeOnboarding({mode:staff?'staff':'owner',name:(f.get('name')||'').trim(),restaurant:(f.get('restaurant')||'').trim(),code:(f.get('code')||'').toUpperCase(),sample:f.get('sample')==='on'});if(me)afterLogin()}catch(e){toast(e.message,'err')}
+ authBusy=false;render();
+}
+async function completeOnboarding(p){
+ if(p.mode==='owner'){
+  const d=demo();d.settings.restaurant=p.restaurant;d.demo=p.sample!==false;if(p.sample===false)d.products=[];delete d.role;
+  await api('/rest/v1/rpc/create_restaurant',{method:'POST',body:{p_name:p.restaurant,p_owner_name:p.name,p_data:d}});
+  await loadAccount();toast('Restaurante criado! Você é o proprietário.');view='equipe';
+ }else{
+  await api('/rest/v1/rpc/join_restaurant',{method:'POST',body:{p_code:p.code,p_name:p.name}});
+  await loadAccount();toast(`Bem-vindo à equipe ${me.restaurant_name}!`);
+ }
+ localStorage.removeItem('mesa-certa-pending');
+ if(inviteCode())history.replaceState(null,'',location.pathname);
+}
+async function forgotPassword(){
+ const email=$('#authForm [name=email]').value.trim();if(!email)return toast('Digite seu e-mail no campo acima','err');
+ try{await api('/auth/v1/recover',{method:'POST',auth:false,body:{email}});toast('Se o e-mail existir, enviamos um link para criar nova senha')}catch(e){toast(e.message,'err')}
+}
+function afterLogin(){mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
+function logout(expired){team={rows:null,loading:false,at:0};Object.keys(salesCache).forEach(k=>delete salesCache[k]);
+ if(session&&!expired)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token}}).catch(()=>{});
+ session=null;me=null;state=demo();sync.base=null;sync.dirty=false;localStorage.removeItem(SESSION_KEY);
+ if(mode==='online')mode=null;view='mesas';modal=null;dialog=null;authMode='login';render();if(expired)toast('Sua sessão expirou. Entre novamente','err');
+}
+function startLocal(){mode='local';localStorage.setItem(MODE_KEY,'local');state=load();render()}
+async function boot(){
+ if(configured()){
+  try{session=JSON.parse(localStorage.getItem(SESSION_KEY))}catch{}
+  if(session?.access_token){
+   try{if(await loadAccount())afterLogin()}
+   catch(e){if(e.offline){toast('Sem conexão. Tentando novamente…','err');setTimeout(boot,4000);return}session=null;localStorage.removeItem(SESSION_KEY)}
+  }
+ }else if(localStorage.getItem(MODE_KEY)==='local'){mode='local';state=load()}
+ booting=false;render();
+}
+setInterval(poll,3000);setInterval(()=>{if(online()){flushOutbox();if(sync.dirty&&!sync.pushing)push()}},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+window.addEventListener('online',()=>{if(online()){push();flushOutbox()}});
+window.addEventListener('beforeunload',e=>{if(online()&&(sync.dirty||sync.pushing)){e.preventDefault();e.returnValue=''}});
+
+/* ================= app instalável ================= */
+let installEvt=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canInstall=()=>!isStandalone()&&(!!installEvt||isIOS());
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!modal&&!dialog)render()});
+window.addEventListener('appinstalled',()=>{installEvt=null;toast('App instalado! Abra pelo ícone Mesa Certa.');render()});
+async function installApp(){
+ if(installEvt){installEvt.prompt();const r=await installEvt.userChoice;installEvt=null;render();return}
+ modal={type:'installHelp'};render();
+}
+const installBtn=(cls='btn sm secondary')=>canInstall()?`<button class="${cls}" onclick="installApp()">📲 Instalar app</button>`:'';
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+/* ================= equipe ================= */
+let team={rows:null,loading:false,at:0};
+async function loadTeam(){team.loading=true;team.at=Date.now();try{team.rows=await api(`/rest/v1/profiles?restaurant_id=eq.${me.restaurant_id}&select=id,email,name,role,created_at&order=created_at`)}catch(e){toast(e.message,'err');team.rows=team.rows||[]}team.loading=false;if(view==='equipe'&&!modal&&!dialog)render()}
+function inviteLink(){return location.origin+location.pathname+'?codigo='+me.team_code}
+function copyText(t,msg){(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast(msg)).catch(()=>{askInput('Copie manualmente','Selecione e copie:',t,'',()=>{})})}
+function pageTeam(){
+ if(!team.loading&&Date.now()-team.at>8000)loadTeam();
+ const link=inviteLink(),wa='https://wa.me/?text='+encodeURIComponent(`Olá! Crie seu acesso de garçom no ${me.restaurant_name}: ${link}`);
+ return{title:'Equipe',sub:'Proprietários e garçons com acesso ao restaurante',html:`<div class="split">
+ <div class="card"><h2>Convidar garçom</h2><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e entra direto na sua equipe — não precisa configurar nada.</p>
+  <div class="setup-code">${esc(me.team_code)}</div>
+  <div class="actions" style="margin-top:12px"><button class="btn primary" onclick="copyText(inviteLink(),'Link de convite copiado')">Copiar link de convite</button><a class="btn secondary" style="text-decoration:none" target="_blank" rel="noopener" href="${wa}">Enviar no WhatsApp</a></div>
+  <button class="linkish" style="margin-top:12px" onclick="newTeamCode()">Gerar novo código (o antigo para de funcionar)</button></div>
+ <div class="card"><h2>O que cada um pode fazer</h2>
+  <div class="total-row"><span><strong>Proprietário</strong></span><span class="meta">tudo</span></div>
+  <p class="meta" style="margin:0 0 10px">Cardápio e preços, mesas, estoque, caixa, relatórios, equipe e ajustes.</p>
+  <div class="total-row"><span><strong>Garçom</strong></span><span class="meta">operação</span></div>
+  <p class="meta" style="margin:0">Abre mesas, lança e cancela itens, transfere, imprime pré-conta e recebe pagamentos (com o caixa aberto). Vê o cardápio e o estoque, mas não altera preços, caixa nem equipe.</p></div></div>
+ <div class="card" style="margin-top:16px"><div class="section-head"><h2>Pessoas com acesso</h2><button class="btn sm ghost" onclick="loadTeam()">Atualizar</button></div>
+ ${!team.rows?'<div class="empty">Carregando…</div>':`<div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Desde</th><th></th></tr></thead><tbody>${team.rows.map(u=>`<tr>
+  <td><strong>${esc(u.name||'—')}</strong>${u.id===me.id?' <span class="badge gray">você</span>':''}</td><td>${esc(u.email)}</td>
+  <td><span class="badge ${u.role==='admin'?'ok':'busy'}">${u.role==='admin'?'Proprietário':'Garçom'}</span></td><td class="meta">${new Date(u.created_at).toLocaleDateString('pt-BR')}</td>
+  <td class="num">${u.id!==me.id?`<div class="actions" style="justify-content:flex-end"><button class="btn sm ghost" onclick="setMemberRole('${u.id}','${u.role==='admin'?'waiter':'admin'}')">${u.role==='admin'?'Tornar garçom':'Tornar proprietário'}</button><button class="btn sm danger" onclick="removeMember('${u.id}')">Remover</button></div>`:''}</td></tr>`).join('')}</tbody></table></div>`}</div>`};
+}
+function setMemberRole(id,role){const u=team.rows.find(x=>x.id===id);askConfirm('Alterar função',`${u.name||u.email} passará a ser ${role==='admin'?'PROPRIETÁRIO (acesso total)':'garçom'}.`,'Confirmar',async()=>{try{await api('/rest/v1/rpc/set_member_role',{method:'POST',body:{p_user:id,p_role:role}});toast('Função alterada');loadTeam()}catch(e){toast(e.message,'err')}})}
+function removeMember(id){const u=team.rows.find(x=>x.id===id);askConfirm('Remover da equipe',`Remover ${u.name||u.email}? A pessoa perde o acesso. Recomendo também gerar um novo código.`,'Remover',async()=>{try{await api('/rest/v1/rpc/remove_member',{method:'POST',body:{p_user:id}});toast('Removido da equipe');loadTeam()}catch(e){toast(e.message,'err')}},true)}
+function newTeamCode(){askConfirm('Novo código','O código e o link atuais deixam de funcionar. Quem já está na equipe continua com acesso.','Gerar novo',async()=>{try{me.team_code=await api('/rest/v1/rpc/regenerate_team_code',{method:'POST',body:{}});render();toast('Novo código gerado')}catch(e){toast(e.message,'err')}})}
+async function saveMyName(){const v=$('#myName').value.trim();if(!v)return;try{await api('/rest/v1/rpc/update_my_name',{method:'POST',body:{p_name:v}});me.name=v;modal=null;render();toast('Nome atualizado')}catch(e){toast(e.message,'err')}}
+
+
+/* ================= estado de tela ================= */
+let view='mesas',modal=null,dialog=null;
+const ui={tableFilter:'all',catQ:'',catCat:'',stockFilter:'all',histQ:'',period:'today'};
+const T=id=>state.tables.find(t=>t.id===id);
+const P=id=>state.products.find(p=>p.id===id);
+const isAdmin=()=>online()?me?.role==='admin':state.role==='admin';
+const roleLabel=()=>isAdmin()?'Proprietário':'Garçom';
+const roleName=()=>online()?(me?.name||me?.email||roleLabel()):roleLabel();
+const cashOpen=()=>!!(state.cash&&state.cash.status==='open');
+const activeOrders=t=>t.orders.filter(o=>o.status!=='cancelled');
+const tableTotal=t=>r2(sum(activeOrders(t).map(o=>o.price*o.qty)));
+const categories=()=>[...new Set(state.products.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+function toast(msg,kind){const e=document.createElement('div');e.className='toast'+(kind==='err'?' err':'');e.textContent=msg;const box=$('#toasts');box.append(e);while(box.children.length>2)box.firstChild.remove();setTimeout(()=>e.remove(),2200)}
+function logStock(p,delta,reason){if(!delta)return;state.stockLog.unshift({id:uid(),productId:p.id,name:p.name,delta,reason,at:now(),by:roleName()});state.stockLog=state.stockLog.slice(0,150)}
+
+/* ================= layout ================= */
+const NAV_ALL=[['mesas','Mesas'],['catalogo','Cardápio'],['estoque','Estoque'],['caixa','Caixa',1],['relatorios','Relatórios',1],['historico','Histórico'],['equipe','Equipe',2],['config','Ajustes',1]];
+const navItems=()=>NAV_ALL.filter(([k,l,o])=>!o||(isAdmin()&&(o===1||online())));
+function layout(content,title,sub){
+ const busy=state.tables.filter(t=>t.status==='busy').length,low=lowStock().length;
+ const badge=k=>k==='mesas'&&busy?`<span class="count">${busy}</span>`:k==='estoque'&&low?`<span class="count">${low}</span>`:'';
+ return `<div class="app"><aside class="sidebar"><div class="brand">Mesa Certa<small>${esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,''))||'Gestão de restaurante'}</small></div>
+ <nav class="nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}${badge(k)}</button>`).join('')}</nav>
+ <div class="sidebar-foot"><span class="cash-pill ${cashOpen()?'on':'off'}">Caixa ${cashOpen()?'aberto':'fechado'}</span><div style="margin-top:10px">${online()?`${esc(me.name||me.email)}<br>${roleLabel()}`:'Dados salvos neste navegador'}</div></div></aside>
+ <main class="main"><header class="topbar"><div style="min-width:0"><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>
+ <div class="top-right">${installBtn('btn sm secondary hide-sm')}${online()?`<span id="syncPill" class="sync-pill ${sync.status}">${{ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[sync.status]}</span>`:''}<span class="cash-pill ${cashOpen()?'on':'off'}" style="cursor:pointer" onclick="${isAdmin()?"go('caixa')":''}">${cashOpen()?'Caixa aberto':'Caixa fechado'}</span>
+ ${online()?`<button class="user-btn" onclick="modal={type:'profile'};render()" title="Minha conta"><span class="avatar">${esc((me.name||me.email||'?').trim()[0].toUpperCase())}</span><span class="role-label"><strong>${esc((me.name||me.email).split(' ')[0])}</strong><small>${roleLabel()}</small></span></button>`
+ :`<div class="role"><select aria-label="Perfil" onchange="setRole(this.value)"><option value="admin" ${isAdmin()?'selected':''}>Proprietário</option><option value="waiter" ${!isAdmin()?'selected':''}>Garçom</option></select></div>`}</div></header>
+ <div class="content">${state.demo?`<div class="banner"><span><strong>Cardápio de exemplo:</strong> ${isAdmin()?'edite ou apague os produtos em Cardápio e ajuste as mesas em Ajustes.':'o proprietário ainda está configurando o cardápio.'}</span>${isAdmin()?`<button class="btn sm ghost" onclick="state.demo=false;save();render()">Ocultar aviso</button>`:''}</div>`:''}${content}</div></main>
+ <nav class="mobile-nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}</button>`).join('')}</nav></div>${renderModal()}${renderDialog()}`;
+}
+function go(v){view=v;modal=null;dialog=null;render();scrollTo(0,0)}
+function setRole(v){
+ if(v==='admin'&&!isAdmin()&&state.settings.adminPin){modal={type:'pin'};render();return}
+ state.role=v;save();render();toast(v==='admin'?'Perfil proprietário ativo':'Perfil garçom ativo');
+}
+function checkPin(){const v=$('#pinInput').value;if(v===state.settings.adminPin){state.role='admin';modal=null;save();render();toast('Perfil proprietário ativo')}else{toast('PIN incorreto','err');$('#pinInput').value='';$('#pinInput').focus()}}
+
+let lastModalKey='',lastDialog=false;
+function render(){
+ if(booting){$('#app').innerHTML='<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Mesa Certa</h1><p class="brandline" style="margin:8px 0 0">Carregando…</p></div></div>';return}
+ if(!mode||(mode==='online'&&!me)){const a=document.activeElement,fid=a&&a.id;$('#app').innerHTML=authScreen()+renderDialog();const f=fid&&document.getElementById(fid);if(f)f.focus();return}
+ if(sync.pendingRender&&!dialog&&!(modal&&FORM_MODALS.includes(modal.type)))sync.pendingRender=false;
+ if(!navItems().some(n=>n[0]===view))view='mesas';
+ const a=document.activeElement,fid=a&&a.id;let ss=null,se=null;try{ss=a.selectionStart;se=a.selectionEnd}catch{}
+ const mKey=modal?modal.type+':'+(modal.id??''):'',mScroll=$('.modal')?.scrollTop,pScroll=$('.products')?.scrollTop;
+ const pages={mesas:pageTables,catalogo:pageCatalog,estoque:pageStock,caixa:pageCash,relatorios:pageReports,historico:pageHistory,equipe:pageTeam,config:pageConfig};
+ const {html,title,sub}=(pages[view]||pageTables)();
+ $('#app').innerHTML=layout(html,title,sub);
+ const backs=document.querySelectorAll('.modal-back');if(mKey&&mKey!==lastModalKey&&backs[0])backs[0].classList.add('anim');if(dialog&&!lastDialog&&backs.length)backs[backs.length-1].classList.add('anim');lastDialog=!!dialog;
+ if(mKey&&mKey===lastModalKey){if(mScroll&&$('.modal'))$('.modal').scrollTop=mScroll;if(pScroll&&$('.products'))$('.products').scrollTop=pScroll}
+ lastModalKey=mKey;
+ if(fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{if(ss!=null)e.setSelectionRange(ss,se)}catch{}}}
+ else{const af=$('[data-autofocus]');if(af&&(modal||dialog))af.focus()}
+}
+
+/* ================= mesas ================= */
+function lowStock(){return state.products.filter(p=>p.active&&p.track&&p.stock<=p.min)}
+function pageTables(){
+ const busy=state.tables.filter(t=>t.status==='busy'),c=state.cash,sales=c?sum(c.payments,'amount'):0,closes=c?new Set(c.payments.map(p=>p.historyId)).size:0;
+ const late=state.settings.lateMinutes||90;
+ const list=state.tables.filter(t=>ui.tableFilter==='all'||(ui.tableFilter==='busy'?t.status==='busy':t.status==='free'));
+ return{title:'Mesas',sub:`${busy.length} ocupada(s) de ${state.tables.length}`,html:`
+ ${!cashOpen()?`<div class="banner"><span><strong>Caixa fechado.</strong> É possível lançar pedidos, mas o recebimento só funciona com o caixa aberto.</span>${isAdmin()?`<button class="btn sm primary" onclick="modal={type:'openCash'};render()">Abrir caixa</button>`:''}</div>`:''}
+ ${canInstall()?`<div class="banner" style="background:var(--mint);border-color:#cfe5dc;color:var(--green)"><span><strong>Use como app:</strong> instale o Mesa Certa na tela inicial — abre em tela cheia, mais rápido.</span><button class="btn sm primary" onclick="installApp()">Instalar</button></div>`:''}
+ <div class="grid stats">
+  <div class="card stat"><span>Mesas ocupadas</span><strong>${busy.length} / ${state.tables.length}</strong></div>
+  <div class="card stat"><span>Em aberto nas mesas</span><strong>${money(sum(busy.map(tableTotal)))}</strong></div>
+  ${isAdmin()?`<div class="card stat"><span>Vendido no caixa</span><strong>${money(sales)}</strong><small>${closes} comanda(s)</small></div>
+  <div class="card stat"><span>Ticket médio</span><strong>${money(closes?sales/closes:0)}</strong></div>`:''}
+  <div class="card stat" style="cursor:pointer" onclick="ui.stockFilter='low';go('estoque')"><span>Estoque baixo</span><strong class="${lowStock().length?'danger-text':''}">${lowStock().length} item(ns)</strong></div>
+ </div>
+ <div class="section-head"><div class="chips">${[['all','Todas'],['free','Livres'],['busy','Ocupadas']].map(([k,l])=>`<button class="chip ${ui.tableFilter===k?'on':''}" onclick="ui.tableFilter='${k}';render()">${l}</button>`).join('')}</div>
+ ${isAdmin()?`<button class="btn secondary" onclick="addTable()">+ Mesa</button>`:''}</div>
+ ${list.length?`<div class="grid tables">${list.map(t=>{const b=t.status==='busy',isLate=b&&mins(t.openedAt)>=late,n=sum(activeOrders(t),'qty');
+  return `<button class="card table-card ${b?'busy':''} ${isLate?'late':''}" onclick="openTable(${t.id})">
+  <div class="row between" style="width:100%"><h3>Mesa ${pad(t.id)}</h3><span class="badge ${isLate?'late':b?'busy':'free'}">${b?(isLate?'Demorada':'Ocupada'):'Livre'}</span></div>
+  ${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
+  :`<div class="meta" style="margin-top:auto">Toque para abrir</div>`}</button>`}).join('')}</div>`:`<div class="card empty">Nenhuma mesa neste filtro.</div>`}`};
+}
+function addTable(){if(!isAdmin())return;const next=state.tables.reduce((m,t)=>Math.max(m,t.id),0)+1;state.tables.push(freshTable(next));save();render();toast(`Mesa ${next} adicionada`)}
+function openTable(id){modal={type:'table',id,q:'',cat:''};render()}
+function addProduct(pid){
+ const t=T(modal.id),p=P(pid);if(!t||!p)return;
+ if(p.track&&p.stock<1)return toast('Produto sem estoque','err');
+ if(t.status==='free'){t.status='busy';t.openedAt=now();t.people=t.people||1}
+ const o=t.orders.find(x=>x.productId===pid&&x.status==='active'&&!x.note&&x.price===p.price);
+ if(o)o.qty++;else t.orders.push({id:uid(),productId:pid,name:p.name,price:p.price,qty:1,status:'active',note:'',createdAt:now(),by:roleName()});
+ if(p.track){p.stock--;logStock(p,-1,`Mesa ${t.id}`)}
+ save();render();toast(`+1 ${p.name}`);
+}
+function changeQty(oid,d){
+ const t=T(modal.id),o=t.orders.find(x=>x.id===oid),p=P(o.productId);
+ if(d<0&&o.qty<=1)return cancelItem(oid);
+ if(d>0&&p&&p.track&&p.stock<1)return toast('Produto sem estoque','err');
+ o.qty+=d;if(p&&p.track){p.stock-=d;logStock(p,-d,`Mesa ${t.id}`)}
+ save();render();
+}
+function cancelItem(oid){
+ const t=T(modal.id),o=t.orders.find(x=>x.id===oid);
+ askConfirm('Cancelar item',`Cancelar ${o.qty}× ${o.name}?${P(o.productId)?.track?' A quantidade volta para o estoque.':''}`,'Cancelar item',()=>{
+  const p=P(o.productId);if(p&&p.track){p.stock+=o.qty;logStock(p,o.qty,`Cancelamento mesa ${t.id}`)}
+  o.status='cancelled';o.cancelledAt=now();o.cancelledBy=roleName();save();render();toast('Item cancelado');
+ },true);
+}
+function editItemNote(oid){const t=T(modal.id),o=t.orders.find(x=>x.id===oid);askInput('Observação do item',`${o.qty}× ${o.name}`,o.note,'Ex.: sem cebola, ponto da carne…',v=>{o.note=v.trim();save();render()})}
+let notesTimer;function noteInput(v){const t=T(modal.id);t.notes=v;clearTimeout(notesTimer);notesTimer=setTimeout(save,300)}
+function setPeople(d){const t=T(modal.id);t.people=Math.max(1,(t.people||1)+d);save();render()}
+function releaseTable(id){const t=T(id);askConfirm('Liberar mesa',`Liberar a mesa ${t.id} sem cobrança? Não há itens ativos.`,'Liberar',()=>{Object.assign(t,freshTable(t.id));modal=null;save();render();toast(`Mesa ${t.id} liberada`)})}
+function doTransfer(){
+ const from=T(modal.id),to=T(Number($('#transferTo').value));if(!to)return;
+ if(to.status==='free'){Object.assign(to,{status:'busy',openedAt:from.openedAt,notes:from.notes,people:from.people,orders:from.orders})}
+ else{to.orders=to.orders.concat(from.orders);to.notes=[to.notes,from.notes].filter(Boolean).join(' | ');to.people=(to.people||1)+(from.people||1);if(new Date(from.openedAt)<new Date(to.openedAt))to.openedAt=from.openedAt}
+ Object.assign(from,freshTable(from.id));save();modal={type:'table',id:to.id,q:'',cat:''};render();toast(`Comanda transferida para a mesa ${to.id}`);
+}
+
+/* ================= pagamento ================= */
+function bill(t,pay){
+ const sub=tableTotal(t),service=pay&&pay.service?r2(sub*(Number(state.settings.serviceFee)||0)/100):0;
+ const discount=Math.min(r2(pay?pay.discount:0),r2(sub+service)),total=r2(sub+service-discount),paid=r2(sum(pay?pay.entries:[],'amount'));
+ return{sub,service,discount,total,paid,remaining:r2(total-paid),change:r2(sum(pay?pay.entries:[],'change'))};
+}
+function beginClose(id){
+ if(!cashOpen())return toast(isAdmin()?'Abra o caixa antes de receber':'Peça ao administrador para abrir o caixa','err');
+ modal={type:'payment',id,pay:{service:(Number(state.settings.serviceFee)||0)>0,discount:0,entries:[],method:'Pix',draft:null,people:T(id).people||1}};render();
+}
+function addPay(method,raw){
+ const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
+ if(b.remaining<=0)return toast('A conta já está quitada');
+ const v=raw==null||raw===''?b.remaining:r2(parseMoney(raw));
+ if(!(v>0))return toast('Informe um valor válido','err');
+ let change=0;if(v>b.remaining){if(method!=='Dinheiro')return toast('Valor maior que o restante. Troco só em dinheiro','err');change=r2(v-b.remaining)}
+ pay.entries.push({method,amount:r2(v-change),received:v,change});pay.draft=null;render();
+}
+function finishPayment(){
+ const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
+ if(b.remaining>0.004)return toast('Ainda falta receber '+money(b.remaining),'err');
+ const rec={id:uid(),tableId:t.id,openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
+  subtotal:b.sub,service:b.service,discount:b.discount,total:b.total,payments:pay.entries.length?clone(pay.entries):[{method:'Cortesia',amount:0,received:0,change:0}],change:b.change,cashId:state.cash.id,by:roleName()};
+ state.history.unshift(rec);if(online())state.history=state.history.slice(0,40);queueSale(rec);
+ rec.payments.forEach(e=>state.cash.payments.push({id:uid(),historyId:rec.id,amount:e.amount,method:e.method,at:rec.closedAt}));
+ Object.assign(t,freshTable(t.id));save();modal={type:'receipt',id:rec.id};render();toast(`Mesa ${rec.tableId} encerrada`);
+}
+
+/* ================= cardápio ================= */
+function pageCatalog(){
+ const q=ui.catQ.toLowerCase(),rows=state.products.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!ui.catCat||p.category===ui.catCat));
+ return{title:'Cardápio',sub:`${state.products.filter(p=>p.active).length} produto(s) ativo(s)`,html:`<div class="card">
+ <div class="section-head"><div class="chips"><button class="chip ${!ui.catCat?'on':''}" onclick="ui.catCat='';render()">Todas</button>${categories().map((c,i)=>`<button class="chip ${ui.catCat===c?'on':''}" onclick="ui.catCat=categories()[${i}];render()">${esc(c)}</button>`).join('')}</div>
+ <div class="actions"><input id="catSearch" class="search" placeholder="Buscar produto…" value="${esc(ui.catQ)}" oninput="ui.catQ=this.value;render()">${isAdmin()?`<button class="btn primary" onclick="modal={type:'product'};render()">+ Novo produto</button>`:''}</div></div>
+ ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th class="num">Estoque</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr>
+ <td><strong>${esc(p.name)}</strong></td><td>${esc(p.category)}</td><td class="num">${money(p.price)}</td><td class="num">${p.track?p.stock:'<span class="meta">não controla</span>'}</td>
+ <td><span class="badge ${p.active?'ok':'gray'}">${p.active?'Ativo':'Inativo'}</span></td>
+ <td class="num">${isAdmin()?`<button class="btn sm ghost" onclick="modal={type:'product',id:'${p.id}'};render()">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Nenhum produto encontrado.</div>`}</div>`};
+}
+function saveProduct(){
+ if(!isAdmin())return;const f=new FormData($('#productForm')),id=f.get('id');
+ const data={name:f.get('name').trim(),category:f.get('category').trim()||'Outros',price:r2(parseMoney(f.get('price'))),track:f.get('track')==='on',stock:Math.max(0,parseInt(f.get('stock'))||0),min:Math.max(0,parseInt(f.get('min'))||0),active:f.get('active')==='on'};
+ if(!data.name)return toast('Informe o nome do produto','err');if(!(data.price>=0))return toast('Preço inválido','err');
+ if(id){const p=P(id);if(p.track&&data.track&&data.stock!==p.stock)logStock(p,data.stock-p.stock,'Edição do produto');Object.assign(p,data)}
+ else{const p={id:uid(),...data};state.products.push(p);if(p.track&&p.stock)logStock(p,p.stock,'Cadastro')}
+ save();modal=null;render();toast('Produto salvo');
+}
+function deleteProduct(id){
+ const p=P(id),used=state.tables.some(t=>t.orders.some(o=>o.productId===id&&o.status==='active'));
+ if(used)return toast('Produto está em uma comanda aberta. Desative em vez de excluir.','err');
+ askConfirm('Excluir produto',`Excluir "${p.name}"? O histórico de vendas é preservado.`,'Excluir',()=>{state.products=state.products.filter(x=>x.id!==id);modal=null;save();render();toast('Produto excluído')},true);
+}
+
+/* ================= estoque ================= */
+function pageStock(){
+ const rows=state.products.filter(p=>p.active&&p.track&&(ui.stockFilter==='all'||p.stock<=p.min));
+ return{title:'Estoque',sub:'Baixa automática ao lançar itens; cancelamentos estornam',html:`<div class="card">
+ <div class="section-head"><div class="chips">${[['all','Todos'],['low',`Estoque baixo (${lowStock().length})`]].map(([k,l])=>`<button class="chip ${ui.stockFilter===k?'on':''}" onclick="ui.stockFilter='${k}';render()">${l}</button>`).join('')}</div></div>
+ ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Produto</th><th class="num">Atual</th><th class="num">Mínimo</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr>
+ <td>${esc(p.name)}<div class="meta">${esc(p.category)}</div></td><td class="num"><strong>${p.stock}</strong></td><td class="num">${p.min}</td>
+ <td><span class="badge ${p.stock<1?'cancel':p.stock<=p.min?'low':'ok'}">${p.stock<1?'Esgotado':p.stock<=p.min?'Repor':'Normal'}</span></td>
+ <td class="num">${isAdmin()?`<button class="btn sm ghost" onclick="modal={type:'stock',id:'${p.id}',mode:'in'};render()">Entrada / ajuste</button>`:'<span class="meta">consulta</span>'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${ui.stockFilter==='low'?'Nenhum produto abaixo do mínimo. 👍':'Nenhum produto com controle de estoque.'}</div>`}</div>
+ <div class="card" style="margin-top:16px"><h2>Últimas movimentações</h2>${state.stockLog.length?`<div class="table-wrap"><table><thead><tr><th>Quando</th><th>Produto</th><th class="num">Qtd.</th><th>Motivo</th><th>Por</th></tr></thead><tbody>${state.stockLog.slice(0,40).map(l=>`<tr><td>${dt(l.at)}</td><td>${esc(l.name)}</td><td class="num ${l.delta<0?'danger-text':'ok-text'}"><strong>${l.delta>0?'+':''}${l.delta}</strong></td><td>${esc(l.reason)}</td><td class="meta">${esc(l.by||'')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Sem movimentações ainda.</div>`}</div>`};
+}
+function saveStock(){
+ const p=P(modal.id),f=new FormData($('#stockForm')),mode=f.get('mode'),q=parseInt(f.get('qty')),reason=(f.get('reason')||'').trim();
+ if(!Number.isInteger(q)||q<0||(mode==='in'&&q===0))return toast('Informe uma quantidade inteira válida','err');
+ const delta=mode==='in'?q:q-p.stock;p.stock+=delta;logStock(p,delta,reason||(mode==='in'?'Entrada de mercadoria':'Contagem / ajuste'));
+ modal=null;save();render();toast('Estoque atualizado');
+}
+
+/* ================= caixa ================= */
+function cashSummary(c){
+ const pay=c.payments||[],mv=c.movements||[];
+ const by=Object.fromEntries(METHODS.map(m=>[m,r2(sum(pay.filter(p=>p.method===m),'amount'))]));
+ const t=k=>r2(sum(mv.filter(m=>m.type===k),'amount'));
+ const sales=r2(sum(pay,'amount')),reforco=t('reforco'),sangria=t('sangria'),despesa=t('despesa');
+ return{sales,by,reforco,sangria,despesa,drawer:r2((c.opening||0)+by.Dinheiro+reforco-sangria-despesa),comandas:new Set(pay.map(p=>p.historyId)).size};
+}
+const MV={reforco:'Reforço',sangria:'Sangria',despesa:'Despesa'};
+function pageCash(){
+ const c=state.cash;
+ const hist=`<div class="card" style="margin-top:16px"><h2>Caixas anteriores</h2>${state.cashHistory.length?`<div class="table-wrap"><table><thead><tr><th>Abertura</th><th>Fechamento</th><th class="num">Vendas</th><th class="num">Esperado (dinheiro)</th><th class="num">Contado</th><th class="num">Diferença</th></tr></thead><tbody>${state.cashHistory.slice(0,30).map(h=>{const s=cashSummary(h),d=h.counted==null?null:r2(h.counted-h.expected);return `<tr><td>${dt(h.openedAt)}</td><td>${dt(h.closedAt)}</td><td class="num">${money(s.sales)}</td><td class="num">${money(h.expected)}</td><td class="num">${h.counted==null?'—':money(h.counted)}</td><td class="num ${d<0?'danger-text':d>0?'ok-text':''}"><strong>${d==null?'—':money(d)}</strong></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">Nenhum caixa fechado ainda.</div>`}</div>`;
+ if(!cashOpen())return{title:'Caixa',sub:'Fechado',html:`<div class="card" style="text-align:center;padding:40px 20px"><h2 style="margin-bottom:8px">Caixa fechado</h2><p class="meta" style="margin:0 0 18px">Abra o caixa informando o fundo de troco para começar a receber.</p>${isAdmin()?`<button class="btn primary" onclick="modal={type:'openCash'};render()">Abrir caixa</button>`:'<p>Solicite a abertura ao administrador.</p>'}</div>${hist}`};
+ const s=cashSummary(c);
+ return{title:'Caixa',sub:`Aberto em ${dt(c.openedAt)}`,html:`<div class="grid stats">
+ <div class="card stat"><span>Vendas</span><strong>${money(s.sales)}</strong><small>${s.comandas} comanda(s)</small></div>
+ <div class="card stat"><span>Ticket médio</span><strong>${money(s.comandas?s.sales/s.comandas:0)}</strong></div>
+ <div class="card stat"><span>Dinheiro esperado na gaveta</span><strong>${money(s.drawer)}</strong></div>
+ <div class="card stat"><span>Saídas (sangria + despesas)</span><strong class="danger-text">${money(s.sangria+s.despesa)}</strong></div></div>
+ <div class="split"><div class="card"><div class="section-head"><h2>Conferência</h2><span class="badge ok">Aberto</span></div>
+ <div class="total-row"><span>Fundo de troco</span><strong>${money(c.opening)}</strong></div>
+ <div class="total-row"><span>+ Vendas em dinheiro</span><strong>${money(s.by.Dinheiro)}</strong></div>
+ <div class="total-row"><span>+ Reforços</span><strong>${money(s.reforco)}</strong></div>
+ <div class="total-row"><span>− Sangrias</span><strong class="danger-text">${money(s.sangria)}</strong></div>
+ <div class="total-row"><span>− Despesas</span><strong class="danger-text">${money(s.despesa)}</strong></div>
+ <div class="total-row grand"><span>Dinheiro na gaveta</span><span>${money(s.drawer)}</span></div>
+ ${isAdmin()?`<div class="actions" style="margin-top:16px"><button class="btn secondary" onclick="modal={type:'movement'};render()">Lançar movimentação</button><button class="btn danger" onclick="modal={type:'closeCash'};render()">Fechar caixa</button></div>`:''}</div>
+ <div class="card"><h2>Vendas por forma de pagamento</h2>${METHODS.map(m=>`<div class="bar-row"><span>${m}</span><div class="bar"><i style="width:${s.sales?s.by[m]/s.sales*100:0}%"></i></div><strong>${money(s.by[m])}</strong></div>`).join('')}
+ <div class="total-row grand"><span>Total</span><span>${money(s.sales)}</span></div></div></div>
+ ${c.movements.length?`<div class="card" style="margin-top:16px"><h2>Movimentações</h2>${c.movements.map(m=>`<div class="total-row"><span><span class="badge ${m.type==='reforco'?'ok':'low'}">${MV[m.type]}</span> ${esc(m.description)} <span class="meta">· ${hm(m.at)}</span></span><strong class="${m.type==='reforco'?'':'danger-text'}">${m.type==='reforco'?'+':'−'} ${money(m.amount)}</strong></div>`).join('')}</div>`:''}${hist}`};
+}
+function openCash(){const v=r2(parseMoney($('#openingInput').value||0));if(!(v>=0))return toast('Valor inválido','err');state.cash={id:uid(),status:'open',opening:v,openedAt:now(),closedAt:null,movements:[],payments:[],openedBy:roleName()};modal=null;save();render();toast('Caixa aberto')}
+function saveMovement(){const f=new FormData($('#mvForm')),v=r2(parseMoney(f.get('amount'))),d=(f.get('description')||'').trim();if(!(v>0))return toast('Valor inválido','err');state.cash.movements.push({id:uid(),type:f.get('type'),description:d||MV[f.get('type')],amount:v,at:now()});modal=null;save();render();toast('Movimentação registrada')}
+function closeCash(){
+ const raw=$('#countedInput').value,counted=raw===''?null:r2(parseMoney(raw));if(counted!=null&&!(counted>=0))return toast('Valor contado inválido','err');
+ const c=state.cash;c.status='closed';c.closedAt=now();c.expected=cashSummary(c).drawer;c.counted=counted;state.cashHistory.unshift(c);state.cash=null;modal=null;save();render();toast('Caixa fechado');
+}
+
+/* ================= relatórios ================= */
+const PERIODS=[['today','Hoje'],['7','7 dias'],['30','30 dias'],['all','Tudo']];
+function periodStart(p){if(p==='all')return 0;const d=new Date();d.setHours(0,0,0,0);if(p!=='today')d.setDate(d.getDate()-Number(p)+1);return d.getTime()}
+function pageReports(){
+ const start=periodStart(ui.period),H=getSales('rep:'+ui.period,start);
+ if(!H)return{title:'Relatórios',sub:'Carregando…',html:`<div class="section-head"><div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${ui.period===k?'on':''}" onclick="ui.period='${k}';render()">${l}</button>`).join('')}</div></div><div class="card empty">Carregando vendas…</div>`};
+ const rev=r2(sum(H,'total')),items={},cats={},methods={},hours=Array(24).fill(0);let cancelled=0,qty=0,service=0,discount=0;
+ H.forEach(h=>{service+=h.service||0;discount+=h.discount||0;hours[new Date(h.closedAt).getHours()]+=h.total;
+  (h.payments||[]).forEach(p=>methods[p.method]=(methods[p.method]||0)+p.amount);
+  h.orders.forEach(o=>{const v=o.price*o.qty;if(o.status==='cancelled'){cancelled+=v;return}qty+=o.qty;
+   const it=items[o.name]||(items[o.name]={q:0,v:0});it.q+=o.qty;it.v+=v;const cat=P(o.productId)?.category||'Outros';cats[cat]=(cats[cat]||0)+v})});
+ const top=Object.entries(items).sort((a,b)=>b[1].v-a[1].v).slice(0,10),maxTop=top[0]?.[1].v||1;
+ const catE=Object.entries(cats).sort((a,b)=>b[1]-a[1]),maxCat=catE[0]?.[1]||1;
+ const used=hours.map((v,i)=>[i,v]).filter(x=>x[1]>0),hMin=used.length?Math.min(...used.map(x=>x[0])):11,hMax0=used.length?Math.max(...used.map(x=>x[0])):23,hMax=Math.min(23,Math.max(hMax0,hMin+7)),maxH=Math.max(...hours,1);
+ const bars=(arr,max,fmt)=>arr.map(([k,v])=>`<div class="bar-row"><span title="${esc(k)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><strong>${fmt(k,v)}</strong></div>`).join('');
+ return{title:'Relatórios',sub:'Baseado nas comandas encerradas',html:`<div class="section-head"><div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${ui.period===k?'on':''}" onclick="ui.period='${k}';render()">${l}</button>`).join('')}</div></div>
+ <div class="grid stats">
+  <div class="card stat"><span>Faturamento</span><strong>${money(rev)}</strong></div>
+  <div class="card stat"><span>Comandas</span><strong>${H.length}</strong></div>
+  <div class="card stat"><span>Ticket médio</span><strong>${money(H.length?rev/H.length:0)}</strong></div>
+  <div class="card stat"><span>Itens vendidos</span><strong>${qty}</strong></div>
+  <div class="card stat"><span>Taxa de serviço</span><strong>${money(service)}</strong></div>
+  <div class="card stat"><span>Descontos</span><strong class="danger-text">${money(discount)}</strong></div>
+  <div class="card stat"><span>Itens cancelados</span><strong class="danger-text">${money(cancelled)}</strong></div></div>
+ ${H.length?`<div class="split"><div class="card"><h2>Produtos mais vendidos</h2>${bars(top.map(([k,v])=>[k,v.v]),maxTop,(k)=>`${items[k].q}× · ${money(items[k].v)}`)}</div>
+ <div class="card"><h2>Vendas por categoria</h2>${bars(catE,maxCat,(k,v)=>money(v))}<h2 style="margin-top:20px">Formas de pagamento</h2>${bars(Object.entries(methods).sort((a,b)=>b[1]-a[1]),Math.max(...Object.values(methods),1),(k,v)=>money(v))}</div></div>
+ <div class="card" style="margin-top:16px"><h2>Faturamento por horário de fechamento</h2><div class="hours">${hours.slice(hMin,hMax+1).map((v,i)=>`<div class="h" title="${pad(i+hMin)}h · ${money(v)}"><i style="height:${v/maxH*100}%"></i><span>${pad(i+hMin)}h</span></div>`).join('')}</div></div>`
+ :`<div class="card empty">Nenhuma comanda encerrada neste período.</div>`}`};
+}
+
+/* ================= histórico ================= */
+function pageHistory(){
+ const q=ui.histQ.trim().toLowerCase();
+ const all=getSales('hist',0)||[],rows=all.filter(h=>!q||`mesa ${h.tableId}`.includes(q)||String(h.tableId)===q||h.orders.some(o=>o.name.toLowerCase().includes(q))||(h.payments||[]).some(p=>p.method.toLowerCase().includes(q)));
+ return{title:'Histórico',sub:online()?'Últimas 300 comandas':`${all.length} comanda(s) encerrada(s)`,html:`<div class="card"><div class="section-head"><h2>Comandas encerradas</h2><input id="histSearch" class="search" placeholder="Buscar mesa, produto ou pagamento…" value="${esc(ui.histQ)}" oninput="ui.histQ=this.value;render()"></div>
+ ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Fechamento</th><th>Mesa</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th></th></tr></thead><tbody>${rows.slice(0,200).map(h=>`<tr>
+ <td>${dt(h.closedAt)}</td><td>Mesa ${h.tableId}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
+ <td>${[...new Set((h.payments||[]).map(p=>p.method))].join(' + ')}</td><td class="num"><strong>${money(h.total)}</strong></td>
+ <td class="num"><button class="btn sm ghost" onclick="modal={type:'receipt',id:'${h.id}'};render()">Detalhes</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${getSales('hist',0)===null?'Carregando…':all.length?'Nada encontrado.':'Ainda não há mesas encerradas.'}</div>`}</div>`};
+}
+
+/* ================= ajustes ================= */
+function pageConfig(){
+ const dis=!isAdmin()?'disabled':'',st=state.settings;
+ return{title:'Ajustes',sub:isAdmin()?'':'Somente o administrador pode alterar',html:`<div class="card"><h2>Restaurante</h2>
+ <form id="settingsForm" class="form-grid" onsubmit="event.preventDefault();saveSettings()">
+ <div class="field full"><label>Nome do restaurante</label><input name="restaurant" value="${esc(st.restaurant)}" ${dis}></div>
+ <div class="field"><label>Número de mesas</label><input name="tableCount" type="number" min="1" max="200" value="${state.tables.length}" ${dis}></div>
+ <div class="field"><label>Taxa de serviço (%)</label><input name="serviceFee" type="number" min="0" max="30" step="0.5" value="${st.serviceFee}" ${dis}></div>
+ <div class="field"><label>Alerta de mesa demorada (minutos)</label><input name="lateMinutes" type="number" min="10" max="600" value="${st.lateMinutes||90}" ${dis}></div>
+ ${online()?'':`<div class="field"><label>PIN do proprietário (opcional)</label><input name="adminPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${st.adminPin?'•••• (definido)':'Sem PIN'}" ${dis}><span class="meta">Deixe em branco para manter. Digite 0 para remover.</span></div>`}
+ ${isAdmin()?`<div class="field full"><div class="actions"><button class="btn primary">Salvar ajustes</button></div></div>`:''}</form></div>
+ ${isAdmin()?`<div class="card" style="margin-top:16px"><h2>Backup dos dados</h2><p class="meta" style="margin-top:0">${online()?'Os dados ficam no servidor e as vendas ficam registradas permanentemente. Exporte um backup de vez em quando por segurança.':'Os dados ficam só neste navegador. Exporte um backup com frequência e importe em outro aparelho quando precisar.'}</p>
+ <div class="actions"><button class="btn secondary" onclick="exportData()">Exportar backup (.json)</button><button class="btn ghost" onclick="$('#importFile').click()">Importar backup</button><button class="btn danger" onclick="resetDemo()">${online()?'Zerar mesas, cardápio e caixa':'Restaurar demonstração'}</button></div></div>`:''}
+ <div class="card" style="margin-top:16px"><h2>Sobre esta versão</h2><p style="margin:0">${online()?'Versão online: cada pessoa tem login próprio, os dados do restaurante são compartilhados em tempo real entre os aparelhos e o servidor bloqueia alterações de cardápio, caixa e equipe feitas por garçons. Não emite nota fiscal (NFC-e).':'Modo local: dados só neste navegador, sem login real. O PIN apenas evita trocas acidentais de perfil. Para a equipe usar em vários aparelhos, configure a versão online.'}</p></div>`};
+}
+function saveSettings(){
+ if(!isAdmin())return;const f=new FormData($('#settingsForm')),n=parseInt(f.get('tableCount'));
+ if(!(n>=1&&n<=200))return toast('Número de mesas inválido','err');
+ state.tables.sort((a,b)=>a.id-b.id);
+ if(n<state.tables.length){const removed=state.tables.slice(n);if(removed.some(t=>t.status==='busy'))return toast('Há mesa ocupada entre as que seriam removidas','err');state.tables=state.tables.slice(0,n)}
+ else{let next=state.tables.reduce((m,t)=>Math.max(m,t.id),0);while(state.tables.length<n)state.tables.push(freshTable(++next))}
+ state.settings.restaurant=f.get('restaurant').trim()||'Meu restaurante';
+ state.settings.serviceFee=Math.min(30,Math.max(0,Number(f.get('serviceFee'))||0));
+ state.settings.lateMinutes=Math.max(10,parseInt(f.get('lateMinutes'))||90);
+ const pin=(f.get('adminPin')||'').trim();if(pin==='0')state.settings.adminPin='';else if(pin)state.settings.adminPin=pin;
+ save();render();toast('Ajustes salvos');
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a'),d=new Date();
+ a.href=URL.createObjectURL(blob);a.download=`mesa-certa-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup exportado');
+}
+$('#importFile').addEventListener('change',e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;const r=new FileReader();
+ r.onload=()=>{try{let d=JSON.parse(r.result);if(d.v!==2&&d.tables)d=migrateV1(d);if(!d||d.v!==2||!Array.isArray(d.tables)||!Array.isArray(d.products))throw 0;
+  askConfirm('Importar backup',`Substituir todos os dados atuais pelo backup "${file.name}"?`,'Importar',()=>{state=d;save();go('mesas');toast('Backup importado')},true)}catch{toast('Arquivo de backup inválido','err')}};
+ r.readAsText(file);
+});
+function resetDemo(){askConfirm(online()?'Zerar restaurante':'Restaurar demonstração',online()?'Mesas, cardápio, estoque e caixa voltam ao exemplo inicial para TODA a equipe. As vendas já registradas continuam no histórico. Exporte um backup antes.':'Todos os dados atuais deste navegador serão apagados. Recomendo exportar um backup antes.','Apagar e restaurar',()=>{const name=state.settings.restaurant;state=demo();if(online()){delete state.role;state.settings.restaurant=name}save();go('mesas');toast('Dados restaurados')},true)}
+
+/* ================= impressão ================= */
+function printHTML(html){$('#print').innerHTML=html;window.print()}
+function printRecord(id){
+ const h=findRecord(id);if(!h)return;
+ printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">Mesa ${h.tableId} · ${dt(h.closedAt)}</div><hr>
+ ${h.orders.filter(o=>o.status!=='cancelled').map(o=>`<div class="l"><span>${o.qty}x ${esc(o.name)}</span><span>${money(o.price*o.qty)}</span></div>${o.note?`<div>  (${esc(o.note)})</div>`:''}`).join('')}<hr>
+ <div class="l"><span>Subtotal</span><span>${money(h.subtotal??h.total)}</span></div>${h.service?`<div class="l"><span>Serviço</span><span>${money(h.service)}</span></div>`:''}${h.discount?`<div class="l"><span>Desconto</span><span>-${money(h.discount)}</span></div>`:''}
+ <div class="l"><b>TOTAL</b><b>${money(h.total)}</b></div>${(h.payments||[]).map(p=>`<div class="l"><span>${esc(p.method)}</span><span>${money(p.received||p.amount)}</span></div>`).join('')}${h.change?`<div class="l"><span>Troco</span><span>${money(h.change)}</span></div>`:''}
+ <hr><div class="c">Documento sem valor fiscal</div><div class="c">Obrigado pela preferência!</div>`);
+}
+function printPreBill(id){
+ const t=T(id),sub=tableTotal(t),svc=r2(sub*(Number(state.settings.serviceFee)||0)/100),people=t.people||1;
+ printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">PRÉ-CONTA · Mesa ${t.id}</div><div class="c">${dt(now())}</div><hr>
+ ${activeOrders(t).map(o=>`<div class="l"><span>${o.qty}x ${esc(o.name)}</span><span>${money(o.price*o.qty)}</span></div>`).join('')}<hr>
+ <div class="l"><span>Subtotal</span><span>${money(sub)}</span></div>${svc?`<div class="l"><span>Serviço (${state.settings.serviceFee}%) opcional</span><span>${money(svc)}</span></div>`:''}
+ <div class="l"><b>TOTAL</b><b>${money(sub+svc)}</b></div>${people>1?`<div class="l"><span>Por pessoa (${people})</span><span>${money((sub+svc)/people)}</span></div>`:''}<hr><div class="c">Não é documento fiscal</div>`);
+}
+
+/* ================= diálogos ================= */
+let dialogCb=null;
+function askConfirm(title,message,okLabel,cb,danger){dialog={kind:'confirm',title,message,okLabel,danger};dialogCb=cb;render()}
+function askInput(title,message,value,placeholder,cb){dialog={kind:'input',title,message,value,placeholder};dialogCb=cb;render()}
+function dialogOk(){const cb=dialogCb,v=$('#dialogInput')?.value;dialog=null;dialogCb=null;cb&&cb(v);if(!dialog)render()}
+function dialogCancel(){dialog=null;dialogCb=null;render()}
+function renderDialog(){
+ if(!dialog)return'';const d=dialog;
+ return `<div class="modal-back" style="z-index:40" onclick="if(event.target===this)dialogCancel()"><div class="modal sm" role="dialog" aria-modal="true"><div class="modal-head"><h2>${esc(d.title)}</h2><button class="close" onclick="dialogCancel()" aria-label="Fechar">×</button></div>
+ <p style="margin-top:0">${esc(d.message)}</p>${d.kind==='input'?`<form onsubmit="event.preventDefault();dialogOk()"><input id="dialogInput" class="input" data-autofocus value="${esc(d.value)}" placeholder="${esc(d.placeholder||'')}"></form>`:''}
+ <div class="actions" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost" onclick="dialogCancel()">Voltar</button><button class="btn ${d.danger?'danger':'primary'}" ${d.kind==='confirm'?'data-autofocus':''} onclick="dialogOk()">${esc(d.okLabel||'Salvar')}</button></div></div></div>`;
+}
+const back=(inner,cls='',closeFn='modal=null;render()')=>`<div class="modal-back" onclick="if(event.target===this){${closeFn}}"><div class="modal ${cls}" role="dialog" aria-modal="true">${inner}</div></div>`;
+const head=(title,sub,closeFn='modal=null;render()')=>`<div class="modal-head"><div><h2>${title}</h2>${sub?`<div class="meta">${sub}</div>`:''}</div><button class="close" onclick="${closeFn}" aria-label="Fechar">×</button></div>`;
+
+function renderModal(){
+ if(!modal)return'';const m=modal;
+ if(m.type==='table'){
+  const t=T(m.id);if(!t){modal=null;return''}
+  const act=activeOrders(t),q=(m.q||'').toLowerCase(),sub=tableTotal(t),fee=Number(state.settings.serviceFee)||0,svc=r2(sub*fee/100);
+  const prods=state.products.filter(p=>p.active&&(!m.cat||p.category===m.cat)&&(!q||p.name.toLowerCase().includes(q)));
+  return back(`${head(`Mesa ${pad(t.id)}`,t.status==='busy'?`Aberta às ${hm(t.openedAt)} · há <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span>`:'Mesa livre — adicione um item para abrir a comanda')}
+  <div class="order-layout"><div>
+   <input id="prodSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(m.q||'')}" oninput="modal.q=this.value;render()" autocomplete="off">
+   <div class="chips" style="margin:10px 0"><button class="chip ${!m.cat?'on':''}" onclick="modal.cat='';render()">Todos</button>${categories().map((c,i)=>`<button class="chip ${m.cat===c?'on':''}" onclick="modal.cat=categories()[${i}];render()">${esc(c)}</button>`).join('')}</div>
+   <div class="products">${prods.length?prods.map(p=>{const out=p.track&&p.stock<1,low=p.track&&p.stock<=p.min;return `<button class="product-pick ${low?'low':''}" onclick="addProduct('${p.id}')" ${out?'disabled':''}><strong>${esc(p.name)}</strong><span class="stk">${p.track?(out?'Esgotado':`${p.stock} em estoque`):esc(p.category)}</span><span class="price">${money(p.price)}</span></button>`}).join(''):'<div class="empty" style="grid-column:1/-1">Nenhum produto encontrado</div>'}</div>
+  </div><div>
+   <div class="cart" id="cartBox"><div class="row between"><h3 style="margin:0">Comanda</h3>${t.status==='busy'?`<div class="row" style="gap:4px">${icon('users')}<div class="qty"><button onclick="setPeople(-1)" aria-label="Menos pessoas">−</button><b>${t.people||1}</b><button onclick="setPeople(1)" aria-label="Mais pessoas">+</button></div></div>`:''}</div>
+   ${act.length?act.map(o=>`<div class="cart-row"><div><strong>${esc(o.name)}</strong><div class="meta">${money(o.price)} un. · ${money(o.price*o.qty)}</div>${o.note?`<div class="note">“${esc(o.note)}”</div>`:''}</div>
+    <div class="qty"><button onclick="changeQty('${o.id}',-1)" aria-label="Diminuir">−</button><b>${o.qty}</b><button onclick="changeQty('${o.id}',1)" aria-label="Aumentar">+</button></div>
+    <div class="row" style="gap:0"><button class="icon-btn" title="Observação" onclick="editItemNote('${o.id}')">${icon('note')}</button><button class="icon-btn" title="Cancelar item" onclick="cancelItem('${o.id}')">${icon('trash')}</button></div></div>`).join(''):'<div class="empty">Nenhum item lançado</div>'}
+   <div class="total-row" style="margin-top:8px"><span>Subtotal</span><strong>${money(sub)}</strong></div>
+   ${fee?`<div class="total-row muted"><span>Serviço ${fee}% (opcional)</span><span>${money(svc)}</span></div>`:''}
+   <div class="total-row grand"><span>Total</span><span>${money(sub+svc)}</span></div>
+   ${(t.people||1)>1&&act.length?`<div class="total-row muted"><span>Por pessoa (${t.people})</span><span>${money((sub+svc)/t.people)}</span></div>`:''}</div>
+   ${t.status==='busy'?`<div class="field" style="margin-top:12px"><label for="tableNotes">Anotações da mesa <span class="meta">(salvas automaticamente)</span></label><textarea id="tableNotes" placeholder="Ex.: aniversário, alergia, cliente aguardando…" oninput="noteInput(this.value)">${esc(t.notes)}</textarea></div>
+   <div class="actions" style="margin-top:12px"><button class="btn ghost sm" onclick="modal={type:'transfer',id:${t.id}};render()">${icon('swap')} Transferir</button>${act.length?`<button class="btn ghost sm" onclick="printPreBill(${t.id})">${icon('print')} Pré-conta</button>`:''}${!act.length?`<button class="btn ghost sm" onclick="releaseTable(${t.id})">Liberar mesa</button>`:''}</div>
+   <button class="btn primary block" style="margin-top:12px;padding:13px" onclick="beginClose(${t.id})" ${!act.length?'disabled':''}>Fechar conta e receber</button>`:''}
+  </div></div>${act.length?`<button class="cart-jump" onclick="$('#cartBox').scrollIntoView({behavior:'smooth'})"><span>Ver comanda · ${sum(act,'qty')} item(ns)</span><span>${money(sub)}</span></button>`:''}`,'wide');
+ }
+ if(m.type==='transfer'){
+  const t=T(m.id),others=state.tables.filter(x=>x.id!==t.id);
+  return back(`${head(`Transferir mesa ${t.id}`,'Mova a comanda para uma mesa livre ou junte com uma ocupada',`modal={type:'table',id:${t.id}};render()`)}
+  <div class="field"><label>Mesa de destino</label><select id="transferTo" data-autofocus>${others.map(x=>`<option value="${x.id}">Mesa ${pad(x.id)} — ${x.status==='busy'?'ocupada (juntar comandas) · '+money(tableTotal(x)):'livre'}</option>`).join('')}</select></div>
+  <div class="actions" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost" onclick="modal={type:'table',id:${t.id}};render()">Voltar</button><button class="btn primary" onclick="doTransfer()">Transferir</button></div>`,'sm',`modal={type:'table',id:${t.id}};render()`);
+ }
+ if(m.type==='payment'){
+  const t=T(m.id),p=m.pay,b=bill(t,p),fee=Number(state.settings.serviceFee)||0,closeFn=`modal={type:'table',id:${t.id}};render()`;
+  return back(`${head(`Receber mesa ${pad(t.id)}`,`${sum(activeOrders(t),'qty')} item(ns) · aberta há ${elapsed(t.openedAt)}`,closeFn)}
+  <div class="split"><div>
+   <div class="total-row"><span>Subtotal</span><strong>${money(b.sub)}</strong></div>
+   ${fee?`<label class="check" style="margin:6px 0"><input id="paySvc" type="checkbox" ${p.service?'checked':''} ${p.entries.length?'disabled':''} onchange="modal.pay.service=this.checked;render()"> Taxa de serviço ${fee}% <span class="meta" style="margin-left:auto">${money(r2(b.sub*fee/100))}</span></label>`:''}
+   <div class="field" style="margin:8px 0"><label for="payDisc">Desconto (R$)</label><input id="payDisc" type="number" min="0" step="0.01" value="${p.discount||''}" placeholder="0,00" ${p.entries.length?'disabled':''} oninput="modal.pay.discount=Math.max(0,Number(this.value)||0);render()"></div>
+   <div class="total-row grand"><span>Total</span><span>${money(b.total)}</span></div>
+   <div class="row between" style="margin-top:10px"><span class="lbl">Dividir por</span><div class="qty"><button onclick="modal.pay.people=Math.max(1,modal.pay.people-1);render()">−</button><b>${p.people}</b><button onclick="modal.pay.people++;render()">+</button></div></div>
+   ${p.people>1?`<div class="total-row muted"><span>Valor por pessoa</span><strong>${money(b.total/p.people)}</strong></div>`:''}
+  </div><div>
+   <div class="remaining ${b.remaining>0?'due':'done'}"><span>${b.remaining>0?'Falta receber':'Conta quitada'}</span><span>${money(Math.max(0,b.remaining))}</span></div>
+   ${b.remaining>0?`<div class="lbl" style="margin:12px 0 6px">Receber o restante em:</div><div class="pay-quick">${METHODS.map(x=>`<button onclick="addPay('${x}')">${x}</button>`).join('')}</div>
+   <div class="lbl" style="margin:14px 0 6px">Ou valor parcial / dinheiro com troco:</div>
+   <div class="row"><select id="payMethod" class="input" style="width:auto" onchange="modal.pay.method=this.value">${METHODS.map(x=>`<option ${p.method===x?'selected':''}>${x}</option>`).join('')}</select>
+   <input id="payAmount" class="input" type="number" min="0" step="0.01" placeholder="${b.remaining.toFixed(2)}" value="${p.draft??''}" oninput="modal.pay.draft=this.value" onkeydown="if(event.key==='Enter')addPay(modal.pay.method,this.value)">
+   <button class="btn secondary" onclick="addPay(modal.pay.method,$('#payAmount').value)">Adicionar</button></div>`:''}
+   ${p.entries.map((e,i)=>`<div class="pay-entry"><span><strong>${e.method}</strong> ${money(e.amount)}${e.change?` <span class="meta">(recebido ${money(e.received)} · troco ${money(e.change)})</span>`:''}</span><button class="icon-btn" title="Remover" onclick="modal.pay.entries.splice(${i},1);render()">${icon('trash')}</button></div>`).join('')}
+   ${b.change?`<div class="remaining due" style="margin-top:10px"><span>Troco a devolver</span><span>${money(b.change)}</span></div>`:''}
+   <button class="btn primary block" style="margin-top:16px;padding:13px" onclick="finishPayment()" ${b.remaining>0.004?'disabled':''} ${b.remaining<=0?'data-autofocus':''}>Concluir e liberar mesa</button>
+  </div></div>`,'wide',closeFn);
+ }
+ if(m.type==='receipt'){
+  const h=findRecord(m.id);if(!h){modal=null;return''}
+  return back(`${head(`Comanda · Mesa ${pad(h.tableId)}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
+  ${h.orders.map(o=>`<div class="total-row ${o.status==='cancelled'?'danger-text':''}"><span>${o.qty}× ${esc(o.name)}${o.note?` <span class="meta">“${esc(o.note)}”</span>`:''}${o.status==='cancelled'?' <span class="badge cancel">cancelado</span>':''}</span><strong style="${o.status==='cancelled'?'text-decoration:line-through':''}">${money(o.price*o.qty)}</strong></div>`).join('')}
+  <div class="total-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Subtotal</span><strong>${money(h.subtotal??h.total)}</strong></div>
+  ${h.service?`<div class="total-row"><span>Taxa de serviço</span><strong>${money(h.service)}</strong></div>`:''}${h.discount?`<div class="total-row"><span>Desconto</span><strong class="danger-text">− ${money(h.discount)}</strong></div>`:''}
+  <div class="total-row grand"><span>Total pago</span><span>${money(h.total)}</span></div>
+  ${(h.payments||[]).map(p=>`<div class="total-row muted"><span>${esc(p.method)}</span><span>${money(p.amount)}</span></div>`).join('')}
+  ${h.change?`<div class="total-row"><span>Troco</span><strong>${money(h.change)}</strong></div>`:''}
+  ${h.notes?`<p><strong>Anotações:</strong> ${esc(h.notes)}</p>`:''}
+  <div class="actions" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" onclick="printRecord('${h.id}')">${icon('print')} Imprimir</button><button class="btn primary" data-autofocus onclick="modal=null;render()">Concluir</button></div>`);
+ }
+ if(m.type==='product'){
+  const p=P(m.id)||{id:'',name:'',category:'',price:'',stock:0,min:0,active:true,track:true};
+  return back(`${head(p.id?'Editar produto':'Novo produto')}<form id="productForm" class="form-grid" onsubmit="event.preventDefault();saveProduct()"><input type="hidden" name="id" value="${p.id}">
+  <div class="field full"><label>Nome</label><input name="name" required data-autofocus value="${esc(p.name)}"></div>
+  <div class="field"><label>Categoria</label><input name="category" list="catList" value="${esc(p.category)}" placeholder="Ex.: Bebidas"><datalist id="catList">${categories().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+  <div class="field"><label>Preço (R$)</label><input name="price" type="number" min="0" step="0.01" required value="${p.price}"></div>
+  <label class="check field full"><input name="track" type="checkbox" ${p.track?'checked':''} onchange="document.querySelectorAll('.stk-f').forEach(e=>e.style.display=this.checked?'':'none')"> Controlar estoque deste produto</label>
+  <div class="field stk-f" style="${p.track?'':'display:none'}"><label>Estoque atual</label><input name="stock" type="number" min="0" step="1" value="${p.stock}"></div>
+  <div class="field stk-f" style="${p.track?'':'display:none'}"><label>Estoque mínimo</label><input name="min" type="number" min="0" step="1" value="${p.min}"></div>
+  <label class="check field full"><input name="active" type="checkbox" ${p.active?'checked':''}> Produto ativo (aparece nas comandas)</label>
+  <div class="field full"><div class="actions" style="justify-content:space-between">${p.id?`<button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Excluir</button>`:'<span></span>'}<button class="btn primary">Salvar produto</button></div></div></form>`);
+ }
+ if(m.type==='stock'){
+  const p=P(m.id);
+  return back(`${head(`Estoque · ${esc(p.name)}`,`Atual: ${p.stock} · mínimo ${p.min}`)}<form id="stockForm" class="form-grid" onsubmit="event.preventDefault();saveStock()">
+  <div class="field full"><label>Tipo</label><select name="mode" onchange="modal.mode=this.value;render()"><option value="in" ${m.mode==='in'?'selected':''}>Entrada (somar ao estoque)</option><option value="set" ${m.mode==='set'?'selected':''}>Contagem (definir quantidade exata)</option></select></div>
+  <div class="field"><label>${m.mode==='in'?'Quantidade recebida':'Quantidade contada'}</label><input name="qty" type="number" min="0" step="1" required data-autofocus value="${m.mode==='set'?p.stock:''}"></div>
+  <div class="field"><label>Motivo (opcional)</label><input name="reason" placeholder="${m.mode==='in'?'Ex.: compra fornecedor':'Ex.: inventário semanal'}"></div>
+  <div class="field full"><button class="btn primary">Salvar</button></div></form>`,'sm');
+ }
+ if(m.type==='openCash')return back(`${head('Abrir caixa','Informe o dinheiro disponível para troco')}<form onsubmit="event.preventDefault();openCash()"><div class="field"><label>Fundo de troco (R$)</label><input id="openingInput" type="number" min="0" step="0.01" placeholder="0,00" data-autofocus></div><button class="btn primary block" style="margin-top:16px">Abrir caixa</button></form>`,'sm');
+ if(m.type==='movement')return back(`${head('Movimentação de caixa')}<form id="mvForm" class="form-grid" onsubmit="event.preventDefault();saveMovement()">
+  <div class="field full"><label>Tipo</label><select name="type"><option value="despesa">Despesa (pagamento em dinheiro)</option><option value="sangria">Sangria (retirada da gaveta)</option><option value="reforco">Reforço (entrada de troco)</option></select></div>
+  <div class="field"><label>Valor (R$)</label><input name="amount" type="number" min="0.01" step="0.01" required data-autofocus></div><div class="field"><label>Descrição</label><input name="description" placeholder="Ex.: gelo, motoboy…"></div>
+  <div class="field full"><button class="btn primary">Registrar</button></div></form>`,'sm');
+ if(m.type==='closeCash'){
+  const s=cashSummary(state.cash),busy=state.tables.filter(t=>t.status==='busy').length;
+  return back(`${head('Fechar caixa','Conte o dinheiro da gaveta para conferir')}
+  ${busy?`<div class="banner" style="margin-bottom:12px">Ainda há ${busy} mesa(s) ocupada(s). Elas continuam abertas, mas só poderão ser recebidas após abrir um novo caixa.</div>`:''}
+  <div class="total-row"><span>Vendas totais</span><strong>${money(s.sales)}</strong></div><div class="total-row"><span>Dinheiro esperado na gaveta</span><strong>${money(s.drawer)}</strong></div>
+  <form onsubmit="event.preventDefault();closeCash()"><div class="field" style="margin-top:10px"><label>Dinheiro contado (R$)</label><input id="countedInput" type="number" min="0" step="0.01" placeholder="${s.drawer.toFixed(2)}" data-autofocus oninput="const d=(Number(this.value)||0)-${s.drawer};$('#diffOut').innerHTML=this.value===''?'—':'<strong class=&quot;'+(d<0?'danger-text':d>0?'ok-text':'')+'&quot;>'+money(d)+'</strong>'"></div>
+  <div class="total-row"><span>Diferença</span><span id="diffOut">—</span></div>
+  <button class="btn danger block" style="margin-top:14px">Confirmar fechamento</button></form>`,'sm');
+ }
+ if(m.type==='installHelp')return back(`${head('Instalar o Mesa Certa')}${isIOS()?`<ol style="padding-left:20px;line-height:1.9;margin:0"><li>Abra este endereço no <strong>Safari</strong>.</li><li>Toque em <strong>Compartilhar</strong> (quadrado com seta para cima).</li><li>Escolha <strong>Adicionar à Tela de Início</strong> e toque em <strong>Adicionar</strong>.</li></ol>`:`<ol style="padding-left:20px;line-height:1.9;margin:0"><li>No Chrome, toque no menu <strong>⋮</strong> (canto superior).</li><li>Escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li></ol>`}<p class="meta">O ícone Mesa Certa aparece junto com seus outros apps.</p><button class="btn primary block" onclick="modal=null;render()">Entendi</button>`,'sm');
+ if(m.type==='profile')return back(`${head('Minha conta',`${esc(me.email)} · ${roleLabel()} em ${esc(me.restaurant_name)}`)}<form onsubmit="event.preventDefault();saveMyName()"><div class="field"><label>Seu nome (aparece nas comandas)</label><input id="myName" class="input" value="${esc(me.name)}" data-autofocus></div><button class="btn primary block" style="margin-top:12px">Salvar nome</button></form><button class="btn ghost block" style="margin-top:10px" onclick="modal=null;logout()">Sair da conta</button>`,'sm');
+ if(m.type==='pin')return back(`${head('PIN do administrador')}<form onsubmit="event.preventDefault();checkPin()"><input id="pinInput" class="input" type="password" inputmode="numeric" autocomplete="off" data-autofocus placeholder="Digite o PIN"><button class="btn primary block" style="margin-top:14px">Entrar</button></form>`,'sm');
+ return'';
+}
+
+/* ================= eventos globais ================= */
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(dialog)return dialogCancel();
+ if(modal){if(modal.type==='payment'||modal.type==='transfer')modal={type:'table',id:modal.id,q:'',cat:''};else modal=null;render()}
+});
+setInterval(()=>document.querySelectorAll('[data-since]').forEach(e=>e.textContent=elapsed(e.dataset.since)),30000);
+setInterval(()=>{if(view==='mesas'&&!modal&&!dialog)render()},60000);
+window.addEventListener('storage',e=>{if(e.key===KEY&&mode==='local'){state=load();render()}});
+boot();
+</script>
+</body>
+</html>
