@@ -114,6 +114,14 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 .toast{background:var(--green);color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 30px #0003;animation:pop .2s;font-weight:550;max-width:340px}.toast.err{background:var(--red)}
 .mobile-nav{display:none}.cart-jump{display:none}
 #print{display:none}
+.stock-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.stock-item{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:14px}
+.stock-info{display:flex;flex-direction:column;min-width:0}.stock-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock-qty{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.stock-qty b{font-size:22px;line-height:1}
+.stock-btns{grid-column:1/-1;display:flex;gap:6px}.stock-btns .btn{flex:1}
+.bulk-list{max-height:52vh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:12px}
+.bulk-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.bulk-row:last-child{border-bottom:0}
+.bulk-in{width:64px!important;text-align:center;padding:6px!important}
 .auth-page{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#2f7a64 0,#173f35 55%,#0f2c25 100%)}
 .auth-box{width:min(440px,100%);background:#fff;border-radius:22px;padding:28px;box-shadow:0 30px 70px #0005}
 .auth-box h1{margin:0;font-size:26px;letter-spacing:-.02em}.brandline{color:var(--muted);margin:4px 0 20px}
@@ -672,13 +680,22 @@ function deleteProduct(id){
 /* ================= estoque ================= */
 function pageStock(){
  const rows=state.products.filter(p=>p.active&&p.track&&(ui.stockFilter==='all'||p.stock<=p.min));
- return{title:'Estoque',sub:'Baixa automática ao lançar itens; cancelamentos estornam',html:`<div class="card">
+ const st=p=>p.stock<1?['cancel','Esgotado']:p.stock<=p.min?['low','Repor']:['ok','Normal'];
+ return{title:'Estoque',sub:'Baixa automática ao lançar itens; cancelamentos estornam',html:`
+ ${isAdmin()?`<div class="actions" style="margin-bottom:14px"><button class="btn primary" onclick="modal={type:'bulkStock',q:'',vals:{}};render()">+ Entrada de mercadoria</button><button class="btn secondary" onclick="modal={type:'product',fromStock:true};render()">+ Novo produto</button></div>`:''}
  <div class="section-head"><div class="chips">${[['all','Todos'],['low',`Estoque baixo (${lowStock().length})`]].map(([k,l])=>`<button class="chip ${ui.stockFilter===k?'on':''}" onclick="ui.stockFilter='${k}';render()">${l}</button>`).join('')}</div></div>
- ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Produto</th><th class="num">Atual</th><th class="num">Mínimo</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr>
- <td>${esc(p.name)}<div class="meta">${esc(p.category)}</div></td><td class="num"><strong>${p.stock}</strong></td><td class="num">${p.min}</td>
- <td><span class="badge ${p.stock<1?'cancel':p.stock<=p.min?'low':'ok'}">${p.stock<1?'Esgotado':p.stock<=p.min?'Repor':'Normal'}</span></td>
- <td class="num">${isAdmin()?`<button class="btn sm ghost" onclick="modal={type:'stock',id:'${p.id}',mode:'in'};render()">Entrada / ajuste</button>`:'<span class="meta">consulta</span>'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${ui.stockFilter==='low'?'Nenhum produto abaixo do mínimo. 👍':'Nenhum produto com controle de estoque.'}</div>`}</div>
+ ${rows.length?`<div class="stock-list">${rows.map(p=>{const [c,l]=st(p);return `<div class="card stock-item">
+  <div class="stock-info"><strong>${esc(p.name)}</strong><span class="meta">${esc(p.category)} · mínimo ${p.min}</span></div>
+  <div class="stock-qty"><b class="${p.stock<=p.min?'danger-text':''}">${p.stock}</b><span class="badge ${c}">${l}</span></div>
+  ${isAdmin()?`<div class="stock-btns"><button class="btn sm primary" onclick="modal={type:'stock',id:'${p.id}',mode:'in'};render()">+ Entrada</button><button class="btn sm ghost" onclick="modal={type:'stock',id:'${p.id}',mode:'set'};render()">Contagem</button></div>`:''}</div>`}).join('')}</div>`
+ :`<div class="card empty">${ui.stockFilter==='low'?'Nenhum produto abaixo do mínimo. 👍':`Nenhum produto com controle de estoque.${isAdmin()?' Toque em "+ Novo produto" para cadastrar.':''}`}</div>`}
  <div class="card" style="margin-top:16px"><h2>Últimas movimentações</h2>${state.stockLog.length?`<div class="table-wrap"><table><thead><tr><th>Quando</th><th>Produto</th><th class="num">Qtd.</th><th>Motivo</th><th>Por</th></tr></thead><tbody>${state.stockLog.slice(0,40).map(l=>`<tr><td>${dt(l.at)}</td><td>${esc(l.name)}</td><td class="num ${l.delta<0?'danger-text':'ok-text'}"><strong>${l.delta>0?'+':''}${l.delta}</strong></td><td>${esc(l.reason)}</td><td class="meta">${esc(l.by||'')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Sem movimentações ainda.</div>`}</div>`};
+}
+function saveBulkStock(){
+ const reason=($('#bulkReason')?.value||'').trim()||'Entrada de mercadoria';let n=0;
+ for(const [id,v] of Object.entries(modal.vals)){const q=parseInt(v);const p=P(id);if(p&&q>0){p.stock+=q;logStock(p,q,reason);n++}}
+ if(!n)return toast('Informe a quantidade de pelo menos um produto','err');
+ modal=null;save();render();toast(`Entrada registrada em ${n} produto(s)`);
 }
 function saveStock(){
  const p=P(modal.id),f=new FormData($('#stockForm')),mode=f.get('mode'),q=parseInt(f.get('qty')),reason=(f.get('reason')||'').trim();
@@ -922,6 +939,18 @@ function renderModal(){
   <div class="field"><label>${m.mode==='in'?'Quantidade recebida':'Quantidade contada'}</label><input name="qty" type="number" min="0" step="1" required data-autofocus value="${m.mode==='set'?p.stock:''}"></div>
   <div class="field"><label>Motivo (opcional)</label><input name="reason" placeholder="${m.mode==='in'?'Ex.: compra fornecedor':'Ex.: inventário semanal'}"></div>
   <div class="field full"><button class="btn primary">Salvar</button></div></form>`,'sm');
+ }
+ if(m.type==='bulkStock'){
+  const q=(m.q||'').toLowerCase(),list=state.products.filter(p=>p.active&&p.track&&(!q||p.name.toLowerCase().includes(q)));
+  const total=Object.values(m.vals).filter(v=>parseInt(v)>0).length;
+  return back(`${head('Entrada de mercadoria','Digite quanto chegou de cada produto. Deixe em branco o que não chegou.')}
+  <input id="bulkSearch" class="input" placeholder="Buscar produto…" value="${esc(m.q||'')}" oninput="modal.q=this.value;render()" autocomplete="off">
+  <div class="bulk-list">${list.length?list.map(p=>`<div class="bulk-row"><div><strong>${esc(p.name)}</strong><div class="meta">Atual: ${p.stock}${m.vals[p.id]>0?` → <b class="ok-text">${p.stock+parseInt(m.vals[p.id])}</b>`:''}</div></div>
+   <div class="qty"><button type="button" onclick="modal.vals['${p.id}']=Math.max(0,(parseInt(modal.vals['${p.id}'])||0)-1)||'';render()">−</button>
+   <input id="bq_${p.id}" class="input bulk-in" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="${m.vals[p.id]??''}" oninput="modal.vals['${p.id}']=this.value;clearTimeout(window._bt);window._bt=setTimeout(render,600)">
+   <button type="button" onclick="modal.vals['${p.id}']=(parseInt(modal.vals['${p.id}'])||0)+1;render()">+</button></div></div>`).join(''):'<div class="empty">Nenhum produto com controle de estoque.</div>'}</div>
+  <div class="field" style="margin-top:12px"><label>Motivo / fornecedor (opcional)</label><input id="bulkReason" class="input" placeholder="Ex.: compra no atacadão"></div>
+  <button class="btn primary block" style="margin-top:12px;padding:13px" onclick="saveBulkStock()" ${total?'':'disabled'}>Salvar entrada${total?` (${total} produto${total>1?'s':''})`:''}</button>`);
  }
  if(m.type==='openCash')return back(`${head('Abrir caixa','Informe o dinheiro disponível para troco')}<form onsubmit="event.preventDefault();openCash()"><div class="field"><label>Fundo de troco (R$)</label><input id="openingInput" type="number" min="0" step="0.01" placeholder="0,00" data-autofocus></div><button class="btn primary block" style="margin-top:16px">Abrir caixa</button></form>`,'sm');
  if(m.type==='movement')return back(`${head('Movimentação de caixa')}<form id="mvForm" class="form-grid" onsubmit="event.preventDefault();saveMovement()">
