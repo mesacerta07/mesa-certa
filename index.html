@@ -437,8 +437,15 @@ function startLocal(){mode='local';localStorage.setItem(MODE_KEY,'local');state=
 async function boot(){
  if(configured()){
   try{session=JSON.parse(localStorage.getItem(SESSION_KEY))}catch{}
+  const hp=new URLSearchParams(location.hash.slice(1));
+  if(hp.get('access_token')){ // voltou do link de confirmação do e-mail
+   try{const tk={access_token:hp.get('access_token'),refresh_token:hp.get('refresh_token'),expires_in:Number(hp.get('expires_in'))||3600};
+    const u=await fetch(API+'/auth/v1/user',{headers:{apikey:CFG.anonKey,Authorization:'Bearer '+tk.access_token}}).then(r=>r.ok?r.json():null);
+    if(u){setSession({...tk,user:u});const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}');if(pend.mode&&pend.mode!=='login')authMode=pend.mode;setTimeout(()=>toast('E-mail confirmado!'),300)}}catch{}
+   history.replaceState(null,'',location.pathname+location.search);
+  }else if(hp.get('error_description')){setTimeout(()=>toast(ptErr(hp.get('error_description').replace(/\+/g,' ')),'err'),300);history.replaceState(null,'',location.pathname+location.search)}
   if(session?.access_token){
-   try{if(await loadAccount())afterLogin()}
+   try{if(await loadAccount())afterLogin();else{const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}');if(pend.mode&&pend.mode!=='login'&&pend.name){try{await completeOnboarding(pend);if(me)afterLogin()}catch(e){toast(e.message,'err')}}}}
    catch(e){if(e.offline){toast('Sem conexão. Tentando novamente…','err');setTimeout(boot,4000);return}session=null;localStorage.removeItem(SESSION_KEY)}
   }
  }else if(localStorage.getItem(MODE_KEY)==='local'){mode='local';state=load()}
