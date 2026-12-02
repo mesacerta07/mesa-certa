@@ -135,6 +135,7 @@ body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{col
 @keyframes ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(0)}}
 .app-tag{font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:1px 6px;white-space:nowrap}.app-badge{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:2px 8px;width:max-content}
 .order-banner{background:var(--amber-bg)}
+.admin-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.admin-card{border-left:4px solid var(--line)}.admin-card.pending{border-left-color:var(--amber)}.admin-card.active{border-left-color:var(--green3)}.admin-card.blocked{border-left-color:var(--red)}
 .brand{display:flex;align-items:center;gap:10px}.brand-logo{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;flex:none}
 .brand-edit{display:flex;gap:18px;flex-wrap:wrap}.logo-prev{width:110px;height:110px;border-radius:18px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}.logo-prev img,.cover-prev img{width:100%;height:100%;object-fit:cover}
 .cover-prev{height:110px;border-radius:14px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}
@@ -243,6 +244,7 @@ const ICONS={
  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
  swap:'<path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/>',
+ admin:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
  pedidos:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/><path d="M9 7h6M9 11h4"/>',
  equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'
@@ -316,10 +318,14 @@ function refreshSession(){
   finally{refreshing=null}})();
  return refreshing;
 }
+let accountStatus=null;
 async function loadAccount(){
+ let st=null;try{st=await api('/rest/v1/rpc/my_status',{method:'POST',body:{}})}catch(e){if(e.offline)throw e}
+ if(st&&st.has_profile&&st.status!=='active'){me=null;accountStatus=st;return false}
+ accountStatus=null;
  const rows=await api(`/rest/v1/profiles?id=eq.${session.user.id}&select=id,email,name,role,restaurant_id,restaurants(name,team_code,menu_token)`);
  if(!rows?.length){me=null;return false}
- const p=rows[0];me={...p,restaurant_name:p.restaurants?.name||'',team_code:p.restaurants?.team_code||'',menu_token:p.restaurants?.menu_token||''};
+ const p=rows[0];me={...p,super:!!st?.super,restaurant_name:p.restaurants?.name||'',team_code:p.restaurants?.team_code||'',menu_token:p.restaurants?.menu_token||''};
  await pullState();return true;
 }
 async function fetchRemote(){const r=await api(`/rest/v1/restaurant_state?restaurant_id=eq.${me.restaurant_id}&select=data,version`);return{data:r?.[0]?.data||{},version:Number(r?.[0]?.version||0)}}
@@ -518,6 +524,27 @@ async function pollOrders(){
 }
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.15);o.start(c.currentTime+t);o.stop(c.currentTime+t+.16)})}catch{}}
 const inboxBtn=()=>online()&&state.settings.customerOrders!==false?`<button id="inboxBtn" class="inbox-btn ${inbox.rows.length?'has':''}" onclick="go('pedidos')" title="Pedidos dos clientes">🛎️${inbox.rows.length?`<span>${inbox.rows.length}</span>`:''}</button>`:'';
+const sa={rows:null,loading:false,at:0,pending:0,filter:'pending'};
+async function loadAdmin(){if(!me?.super)return;sa.loading=true;try{sa.rows=await api('/rest/v1/rpc/admin_list_restaurants',{method:'POST',body:{}});const p=sa.rows.filter(r=>r.status==='pending').length;if(p>sa.pending&&sa.at)toast(`🆕 ${p} restaurante(s) aguardando aprovação`);sa.pending=p}catch(e){toast(e.message,'err');sa.rows=sa.rows||[]}sa.loading=false;sa.at=Date.now();if(!modal&&!dialog)render()}
+setInterval(()=>{if(me?.super&&!document.hidden)loadAdmin()},60000);
+function setRestStatus(id,st){const r=sa.rows.find(x=>x.id===id);const txt={active:'Aprovar / liberar',blocked:'Bloquear',pending:'Voltar para análise'}[st];
+ askConfirm(txt,`${r.name} (${r.owner_email||'sem e-mail'}) — ${st==='active'?'o restaurante e toda a equipe passam a usar o app.':st==='blocked'?'ninguém do restaurante consegue entrar e o cardápio do cliente sai do ar.':'o acesso fica suspenso até nova aprovação.'}`,txt,async()=>{try{await api('/rest/v1/rpc/admin_set_status',{method:'POST',body:{p_id:id,p_status:st}});toast(st==='active'?'Restaurante liberado ✅':st==='blocked'?'Restaurante bloqueado':'Movido para análise');loadAdmin()}catch(e){toast(e.message,'err')}},st==='blocked')}
+function pageAdmin(){
+ if(!sa.loading&&Date.now()-sa.at>15000)loadAdmin();
+ const rows=sa.rows||[],cnt=k=>rows.filter(r=>r.status===k).length,list=rows.filter(r=>sa.filter==='all'||r.status===sa.filter);
+ const lab={pending:['⏳ Aguardando','busy'],active:['✅ Ativo','ok'],blocked:['🔒 Bloqueado','cancel']};
+ return{title:'Aprovações',sub:'Painel do dono do sistema — só você vê',html:`
+ <div class="grid stats"><div class="card stat"><span>Aguardando aprovação</span><strong class="${cnt('pending')?'danger-text':''}">${cnt('pending')}</strong></div><div class="card stat"><span>Restaurantes ativos</span><strong>${cnt('active')}</strong></div><div class="card stat"><span>Bloqueados</span><strong>${cnt('blocked')}</strong></div><div class="card stat"><span>Vendas (30 dias, todos)</span><strong>${money(sum(rows,'sales_30d'))}</strong></div></div>
+ <div class="section-head"><div class="chips">${[['pending',`Aguardando (${cnt('pending')})`],['active',`Ativos (${cnt('active')})`],['blocked',`Bloqueados (${cnt('blocked')})`],['all','Todos']].map(([k,l])=>`<button class="chip ${sa.filter===k?'on':''}" onclick="sa.filter='${k}';render()">${l}</button>`).join('')}</div><button class="btn sm ghost" onclick="loadAdmin()">Atualizar</button></div>
+ ${!sa.rows?'<div class="card empty">Carregando…</div>':list.length?`<div class="grid admin-grid">${list.map(r=>`<div class="card admin-card ${r.status}">
+  <div class="row between"><h3 style="margin:0">${esc(r.name)}</h3><span class="badge ${lab[r.status][1]}">${lab[r.status][0]}</span></div>
+  <div style="margin-top:8px">👤 ${esc(r.owner_name||'—')}</div><div class="meta">✉️ ${esc(r.owner_email||'—')}</div>
+  <div class="meta" style="margin-top:6px">Cadastro: ${dt(r.created_at)}${r.approved_at?` · Aprovado: ${dt(r.approved_at)}`:''}</div>
+  <div class="meta">Equipe: ${r.members} pessoa(s) · Último acesso: ${r.last_login?dt(r.last_login):'—'}</div>
+  <div class="meta">Últimos 30 dias: ${r.orders_30d} comanda(s) · ${money(r.sales_30d)}</div>
+  <div class="actions" style="margin-top:12px">${r.status!=='active'?`<button class="btn sm primary" onclick="setRestStatus('${r.id}','active')">✔ ${r.status==='pending'?'Aprovar':'Reativar'}</button>`:''}${r.status!=='blocked'?`<button class="btn sm danger" onclick="setRestStatus('${r.id}','blocked')">🔒 Bloquear</button>`:''}${r.owner_email?`<a class="btn sm ghost" style="text-decoration:none" href="mailto:${esc(r.owner_email)}">✉️ E-mail</a>`:''}</div></div>`).join('')}</div>`
+ :`<div class="card empty">${sa.filter==='pending'?'Nenhum cadastro aguardando. Quando alguém criar um restaurante, aparece aqui. 👍':'Nada nesta lista.'}</div>`}`};
+}
 function quickSetting(k,v){if(!isAdmin())return;state.settings[k]=v;save();render();toast('Ajuste salvo')}
 function pageOnline(){
  const st=state.settings,on=st.customerOrders!==false,link=me?.menu_token?menuLink():'',adm=isAdmin();
@@ -587,15 +614,22 @@ function authScreen(){
  if(!configured())return `<div class="auth-page"><div class="auth-box"><h1>Mesa Certa</h1><p class="brandline">Gestão de restaurante</p>
   <div class="banner" style="display:block">O acesso online ainda não foi configurado. Siga o arquivo <strong>LEIA-ME-ONLINE.txt</strong> e preencha o <strong>config.js</strong>.</div>
   <button class="btn ghost block" onclick="startLocal()">Testar sem internet (somente neste aparelho)</button></div></div>`;
+ if(session&&!me&&accountStatus){
+  const pen=accountStatus.status==='pending';
+  return `<div class="auth-page"><div class="auth-box" style="text-align:center"><div style="font-size:46px">${pen?'⏳':'🔒'}</div><h1>${pen?'Cadastro em análise':'Acesso bloqueado'}</h1>
+  <p class="brandline" style="margin:10px 0 18px"><strong>${esc(accountStatus.restaurant||'')}</strong><br>${pen?'Recebemos o cadastro do seu restaurante. Assim que for aprovado, o app libera automaticamente nesta tela.':'O acesso deste restaurante está suspenso. Entre em contato com o suporte do Mesa Certa.'}</p>
+  ${pen?'<div class="meta" style="margin-bottom:14px">Verificando a cada 20 segundos…</div>':''}
+  <button class="btn primary block" onclick="recheckStatus()">Verificar agora</button><button class="btn ghost block" style="margin-top:8px" onclick="logout()">Sair</button></div></div>`;
+ }
  if(session&&!me){
   const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}'),code=inviteCode()||pend.code||'';
-  if(authMode==='login')authMode=code||pend.mode==='staff'?'staff':'owner';
+  if(authMode==='login')authMode=pend.mode==='owner'&&!code?'owner':'staff';
   const staff=authMode==='staff';
   return `<div class="auth-page"><div class="auth-box"><h1>Quase lá</h1><p class="brandline">${esc(session.user?.email||'')} ainda não está ligado a um restaurante.</p>
   <div class="auth-tabs two">${[['owner','Sou proprietário'],['staff','Sou garçom']].map(([k,v])=>`<button class="${authMode===k?'active':''}" onclick="authMode='${k}';render()">${v}</button>`).join('')}</div>
   <form id="authForm" class="form-grid" onsubmit="event.preventDefault();finishOnboarding()">
   <div class="field full"><label>Seu nome</label><input name="name" required value="${esc(pend.name||session.user?.user_metadata?.name||'')}"></div>
-  ${staff?`<div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
+  ${staff?`<div class="field full meta" style="margin:0">Digite o <strong>código de 8 letras/números</strong> que o dono do restaurante enviou (fica em Equipe no app dele).</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
   :`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required value="${esc(pend.restaurant||'')}"></div><label class="check field full"><input type="checkbox" name="sample" ${pend.sample===false?'':'checked'}> Começar com cardápio de exemplo</label>`}
   <div class="field full"><button id="authButton" class="btn primary block" ${authBusy?'disabled':''}>${authBusy?'Aguarde…':'Continuar'}</button></div></form>
   <button class="btn ghost block" style="margin-top:8px" onclick="logout()">Sair</button></div></div>`;
@@ -622,8 +656,14 @@ async function submitAuth(){
   if(authMode==='login'){setSession(await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}}))}
   else{
    localStorage.setItem('mesa-certa-pending',JSON.stringify({name,restaurant:f.get('restaurant')||'',code:(f.get('code')||'').toUpperCase(),sample:f.get('sample')==='on',mode:authMode}));
-   const r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}});
-   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Confirme e depois entre aqui.')}
+   let r;
+   try{r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}})}
+   catch(e){ // e-mail já cadastrado: tenta entrar com a mesma senha e continua o cadastro
+    if(!/já está cadastrado/.test(e.message))throw e;
+    try{r=await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}})}
+    catch(e2){throw new Error(/confirme seu e-mail/i.test(e2.message)?e2.message:'Este e-mail já tem cadastro. Se a senha estiver certa, confirme o e-mail recebido; senão use "Esqueci minha senha".')}
+   }
+   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Abra o e-mail, confirme e depois entre aqui com seu e-mail e senha.')}
    setSession(r);
   }
   const has=await loadAccount();
@@ -642,10 +682,10 @@ async function completeOnboarding(p){
  if(p.mode==='owner'){
   const d=demo();d.settings.restaurant=p.restaurant;d.demo=p.sample!==false;if(p.sample===false)d.products=[];delete d.role;
   await api('/rest/v1/rpc/create_restaurant',{method:'POST',body:{p_name:p.restaurant,p_owner_name:p.name,p_data:d}});
-  await loadAccount();toast('Restaurante criado! Você é o proprietário.');view='equipe';
+  if(await loadAccount()){toast('Restaurante criado! Você é o proprietário.');view='equipe'}else toast('Cadastro enviado! Aguarde a aprovação.');
  }else{
   await api('/rest/v1/rpc/join_restaurant',{method:'POST',body:{p_code:p.code,p_name:p.name}});
-  await loadAccount();toast(`Bem-vindo à equipe ${me.restaurant_name}!`);
+  if(await loadAccount())toast(`Bem-vindo à equipe ${me.restaurant_name}!`);
  }
  localStorage.removeItem('mesa-certa-pending');
  if(inviteCode())history.replaceState(null,'',location.pathname);
@@ -654,8 +694,10 @@ async function forgotPassword(){
  const email=$('#authForm [name=email]').value.trim();if(!email)return toast('Digite seu e-mail no campo acima','err');
  try{await api('/auth/v1/recover',{method:'POST',auth:false,body:{email}});toast('Se o e-mail existir, enviamos um link para criar nova senha')}catch(e){toast(e.message,'err')}
 }
-function afterLogin(){setTimeout(pollOrders,500);mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
-function logout(expired){team={rows:null,loading:false,at:0};Object.keys(salesCache).forEach(k=>delete salesCache[k]);
+function afterLogin(){setTimeout(pollOrders,500);if(me?.super)setTimeout(loadAdmin,800);mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
+async function recheckStatus(){try{if(await loadAccount()){afterLogin();toast('Restaurante aprovado! Bem-vindo 🎉')}else if(accountStatus)toast(accountStatus.status==='pending'?'Ainda aguardando aprovação':'Acesso bloqueado')}catch(e){toast(e.message,'err')}render()}
+setInterval(()=>{if(session&&!me&&accountStatus?.status==='pending'&&!document.hidden)loadAccount().then(ok=>{if(ok){afterLogin();toast('Restaurante aprovado! Bem-vindo 🎉');render()}}).catch(()=>{})},20000);
+function logout(expired){accountStatus=null;team={rows:null,loading:false,at:0};Object.keys(salesCache).forEach(k=>delete salesCache[k]);
  if(session&&!expired)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token}}).catch(()=>{});
  session=null;me=null;state=demo();sync.base=null;sync.dirty=false;localStorage.removeItem(SESSION_KEY);
  if(mode==='online')mode=null;view='mesas';modal=null;dialog=null;authMode='login';render();if(expired)toast('Sua sessão expirou. Entre novamente','err');
@@ -749,11 +791,11 @@ function toast(msg,kind){const e=document.createElement('div');e.className='toas
 function logStock(p,delta,reason){if(!delta)return;state.stockLog.unshift({id:uid(),productId:p.id,name:p.name,delta,reason,at:now(),by:roleName()});state.stockLog=state.stockLog.slice(0,150)}
 
 /* ================= layout ================= */
-const NAV_ALL=[['mesas','Mesas'],['pedidos','Pedidos online',3],['catalogo','Cardápio'],['estoque','Estoque'],['caixa','Caixa',1],['relatorios','Relatórios',1],['historico','Histórico'],['equipe','Equipe',2],['config','Ajustes',1]];
-const navItems=()=>NAV_ALL.filter(([k,l,o])=>!o||(o===3?online():(isAdmin()&&(o===1||online()))));
+const NAV_ALL=[['admin','Aprovações',4],['mesas','Mesas'],['pedidos','Pedidos online',3],['catalogo','Cardápio'],['estoque','Estoque'],['caixa','Caixa',1],['relatorios','Relatórios',1],['historico','Histórico'],['equipe','Equipe',2],['config','Ajustes',1]];
+const navItems=()=>NAV_ALL.filter(([k,l,o])=>!o||(o===4?!!me?.super:o===3?online():(isAdmin()&&(o===1||online()))));
 function layout(content,title,sub){
  const busy=state.tables.filter(t=>t.status==='busy').length,low=lowStock().length;
- const badge=k=>k==='pedidos'&&inbox.rows.length?`<span class="count">${inbox.rows.length}</span>`:k==='mesas'&&busy?`<span class="count">${busy}</span>`:k==='estoque'&&low?`<span class="count">${low}</span>`:'';
+ const badge=k=>k==='admin'&&sa.pending?`<span class="count">${sa.pending}</span>`:k==='pedidos'&&inbox.rows.length?`<span class="count">${inbox.rows.length}</span>`:k==='mesas'&&busy?`<span class="count">${busy}</span>`:k==='estoque'&&low?`<span class="count">${low}</span>`:'';
  return `<div class="app"><aside class="sidebar"><div class="brand">${state.settings.logo?`<img class="brand-logo" src="${esc(state.settings.logo)}" alt="">`:''}<div>${state.settings.logo?esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,'')):'Mesa Certa'}<small>${state.settings.logo?'Mesa Certa':esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,''))||'Gestão de restaurante'}</small></div></div>
  <nav class="nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}${badge(k)}</button>`).join('')}</nav>
  <div class="sidebar-foot"><span class="cash-pill ${cashOpen()?'on':'off'}">Caixa ${cashOpen()?'aberto':'fechado'}</span><div style="margin-top:10px">${online()?`${esc(me.name||me.email)}<br>${roleLabel()}`:'Dados salvos neste navegador'}</div></div></aside>
@@ -764,7 +806,7 @@ function layout(content,title,sub){
  <div class="content">${state.demo?`<div class="banner"><span><strong>Cardápio de exemplo:</strong> ${isAdmin()?'edite ou apague os produtos em Cardápio e ajuste as mesas em Ajustes.':'o proprietário ainda está configurando o cardápio.'}</span>${isAdmin()?`<button class="btn sm ghost" onclick="state.demo=false;save();render()">Ocultar aviso</button>`:''}</div>`:''}${content}</div></main>
  <nav class="mobile-nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}</button>`).join('')}</nav></div>${renderModal()}${renderDialog()}`;
 }
-function go(v){view=v;modal=null;dialog=null;render();scrollTo(0,0)}
+function go(v){view=v;modal=null;dialog=null;if(v==='admin')loadAdmin();if(v==='equipe'&&online())loadTeam();render();scrollTo(0,0)}
 function setRole(v){
  if(v==='admin'&&!isAdmin()&&state.settings.adminPin){modal={type:'pin'};render();return}
  state.role=v;save();render();toast(v==='admin'?'Perfil proprietário ativo':'Perfil garçom ativo');
@@ -782,7 +824,7 @@ function render(){
  if(!navItems().some(n=>n[0]===view))view='mesas';
  const a=document.activeElement,fid=a&&a.id;let ss=null,se=null;try{ss=a.selectionStart;se=a.selectionEnd}catch{}
  const mKey=modal?modal.type+':'+(modal.id??''):'',mScroll=$('.modal')?.scrollTop,pScroll=$('.products')?.scrollTop;
- const pages={mesas:pageTables,catalogo:pageCatalog,estoque:pageStock,caixa:pageCash,relatorios:pageReports,historico:pageHistory,pedidos:pageOnline,equipe:pageTeam,config:pageConfig};
+ const pages={mesas:pageTables,catalogo:pageCatalog,estoque:pageStock,caixa:pageCash,relatorios:pageReports,historico:pageHistory,pedidos:pageOnline,admin:pageAdmin,equipe:pageTeam,config:pageConfig};
  const {html,title,sub}=(pages[view]||pageTables)();
  $('#app').innerHTML=layout(html,title,sub);
  const backs=document.querySelectorAll('.modal-back');if(mKey&&mKey!==lastModalKey&&backs[0])backs[0].classList.add('anim');if(dialog&&!lastDialog&&backs.length)backs[backs.length-1].classList.add('anim');lastDialog=!!dialog;
