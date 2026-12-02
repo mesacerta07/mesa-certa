@@ -114,6 +114,18 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 .toast{background:var(--green);color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 30px #0003;animation:pop .2s;font-weight:550;max-width:340px}.toast.err{background:var(--red)}
 .mobile-nav{display:none}.cart-jump{display:none}
 #print{display:none}
+body.dark{--cream:#0f1513;--ink:#e6ece9;--muted:#93a29b;--line:#26322d;--mint:#1b2d27;--white:#161e1b;--amber-bg:#3a2c12;--red-bg:#3a1d1a;--shadow:0 1px 2px #0006,0 8px 24px #0004;color-scheme:dark}
+body.dark .card,body.dark .modal,body.dark .chip,body.dark .btn.ghost,body.dark .search,body.dark .role select,body.dark .field input,body.dark .field select,body.dark .field textarea,body.dark .input,body.dark .product-pick,body.dark .pay-quick button,body.dark .user-btn,body.dark .inbox-btn,body.dark .menu-card,body.dark .auth-box,body.dark .mobile-nav,body.dark .icon-btn:hover{background:#161e1b;color:var(--ink);border-color:var(--line)}
+body.dark .topbar{background:#121a17eb}body.dark .cart,body.dark .del-info,body.dark .del-link,body.dark .link-box,body.dark .photo-prev,body.dark .logo-prev,body.dark .cover-prev,body.dark .auth-tabs{background:#1b2420}
+body.dark .auth-tabs button.active{background:#26322d;color:var(--ink)}body.dark .qty button{background:#26322d;color:var(--ink)}body.dark .close{background:#26322d;color:var(--ink)}
+body.dark tbody tr:hover{background:#18211d}body.dark .bar{background:#26322d}body.dark .switch{background:#3a4842}body.dark .switch.on{background:var(--green3)}
+body.dark .badge.free,body.dark .badge.ok{background:#173a2e;color:#7fd3b0}body.dark .badge.busy,body.dark .badge.low{background:#3a2c12;color:#f0c071}body.dark .badge.cancel,body.dark .badge.late{background:#3a1d1a;color:#f3958b}body.dark .badge.gray{background:#26322d;color:var(--muted)}
+body.dark .banner{border-color:#5a4520;color:#f0d49c}body.dark .btn.secondary{background:#1b2d27;color:#8fd8bb}body.dark .btn.danger{background:#3a1d1a;color:#f3958b}
+body.dark .product-pick:hover:not(:disabled),body.dark .pay-quick button:hover:not(:disabled){background:#1b2d27}body.dark .app-tag,body.dark .app-badge{background:#1d2a44;color:#9db8f0}
+body.dark .remaining.done{background:#173a2e;color:#7fd3b0}body.dark .remaining.due{background:#3a2c12;color:#f0c071}body.dark .menu-ph,body.dark .thumb.ph{background:#1b2d27}
+body.dark .cust{background:var(--cream)}body.dark .modal-back{background:#000b}body.dark .stat strong.danger-text{color:#f3958b}
+body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{color:#7fd3b0}
+.theme-btn{border:1px solid var(--line);background:transparent;border-radius:50%;width:38px;height:38px;font-size:16px}
 .pick-img{width:100%;height:74px;object-fit:cover;border-radius:8px;margin-bottom:4px}
 .thumb{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none}.thumb.ph{display:grid;place-items:center;background:var(--mint);color:var(--green2);font-weight:800}
 .photo-box{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.photo-prev{width:96px;height:96px;border-radius:12px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}
@@ -123,6 +135,10 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 @keyframes ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(0)}}
 .app-tag{font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:1px 6px;white-space:nowrap}.app-badge{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:2px 8px;width:max-content}
 .order-banner{background:var(--amber-bg)}
+.brand{display:flex;align-items:center;gap:10px}.brand-logo{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;flex:none}
+.brand-edit{display:flex;gap:18px;flex-wrap:wrap}.logo-prev{width:110px;height:110px;border-radius:18px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}.logo-prev img,.cover-prev img{width:100%;height:100%;object-fit:cover}
+.cover-prev{height:110px;border-radius:14px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}
+.cust-cover{height:150px;background-size:cover;background-position:center}.cust-logo{width:48px;height:48px;border-radius:12px;object-fit:cover;background:#fff;flex:none;border:2px solid #ffffff40}
 .toggle-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .switch{width:52px;height:30px;border-radius:20px;border:0;background:#cfd8d3;position:relative;flex:none;transition:background .15s}.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .15s}
 .switch.on{background:var(--green3)}.switch.on i{left:25px}
@@ -194,6 +210,11 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script src="config.js"></script>
 <script>
+/* ================= tema ================= */
+const THEME_KEY='mesa-certa-tema';
+function applyTheme(){const t=localStorage.getItem(THEME_KEY)||'auto',dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.body.classList.toggle('dark',dark);document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#0f1513':'#173f35')}
+function toggleTheme(){const dark=document.body.classList.contains('dark');localStorage.setItem(THEME_KEY,dark?'light':'dark');applyTheme();if(typeof render==='function'&&mode!==undefined)try{render()}catch{}}
+applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
 /* ================= utilidades ================= */
 const KEY='mesa-certa-v2', OLD_KEY='mesa-certa-v1', METHODS=['Pix','Dinheiro','Débito','Crédito'];
 const $=s=>document.querySelector(s);
@@ -446,8 +467,8 @@ function custRender(){
  const M=cust.menu,count=sum(Object.values(cust.cart)),cats=[...new Set(M.products.map(p=>p.category||'Outros'))];
  if(!M.enabled)return `<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>${esc(M.restaurant)}</h1><p class="brandline">Os pedidos pelo celular estão desativados no momento. Chame o garçom. 🙂</p></div></div>`;
  const D=M.delivery||{},canDel=D.enabled||D.pickup,kindTxt=cust.kind==='entrega'?'🛵 Entrega':cust.kind==='retirada'?'🏃 Retirada no local':cust.table?`📍 ${esc(custTableName(cust.table))}`:'';
- const headHtml=`<header class="cust-head"><div><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${kindTxt?`${kindTxt} · <button class="linkish inline" onclick="cust.table=null;cust.kind='';render()">trocar</button>`:'Como você quer pedir?'}</div></div>
-  ${cust.orders.length?`<button class="btn sm ${cust.view==='status'?'primary':'secondary'}" onclick="cust.view=cust.view==='status'?'menu':'status';render()">Meus pedidos${cust.orders.some(o=>o.status==='pending')?' ⏳':''}</button>`:''}</header>`;
+ const headHtml=`${M.cover&&cust.view==='menu'?`<div class="cust-cover" style="background-image:url('${esc(M.cover)}')"></div>`:''}<header class="cust-head">${M.logo?`<img class="cust-logo" src="${esc(M.logo)}" alt="">`:''}<div style="flex:1;min-width:0"><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${kindTxt?`${kindTxt} · <button class="linkish inline" onclick="cust.table=null;cust.kind='';render()">trocar</button>`:'Como você quer pedir?'}</div></div>
+  <button class="theme-btn" style="color:#fff;border-color:#ffffff40" onclick="toggleTheme();render()" title="Modo claro / escuro">${document.body.classList.contains('dark')?'☀️':'🌙'}</button>${cust.orders.length?`<button class="btn sm ${cust.view==='status'?'primary':'secondary'}" onclick="cust.view=cust.view==='status'?'menu':'status';render()">Meus pedidos${cust.orders.some(o=>o.status==='pending')?' ⏳':''}</button>`:''}</header>`;
  if(!cust.kind&&canDel)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Como você quer pedir?</h2><div class="kind-pick">
   ${D.enabled?`<button class="card" onclick="cust.kind='entrega';render()"><strong>🛵 Entrega</strong><small>Receba em casa${D.fee>0?` · taxa ${money(D.fee)}`:''}</small></button>`:''}
   ${D.pickup?`<button class="card" onclick="cust.kind='retirada';render()"><strong>🏃 Retirar no local</strong><small>Peça agora e busque quando estiver pronto</small></button>`:''}
@@ -733,11 +754,11 @@ const navItems=()=>NAV_ALL.filter(([k,l,o])=>!o||(o===3?online():(isAdmin()&&(o=
 function layout(content,title,sub){
  const busy=state.tables.filter(t=>t.status==='busy').length,low=lowStock().length;
  const badge=k=>k==='pedidos'&&inbox.rows.length?`<span class="count">${inbox.rows.length}</span>`:k==='mesas'&&busy?`<span class="count">${busy}</span>`:k==='estoque'&&low?`<span class="count">${low}</span>`:'';
- return `<div class="app"><aside class="sidebar"><div class="brand">Mesa Certa<small>${esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,''))||'Gestão de restaurante'}</small></div>
+ return `<div class="app"><aside class="sidebar"><div class="brand">${state.settings.logo?`<img class="brand-logo" src="${esc(state.settings.logo)}" alt="">`:''}<div>${state.settings.logo?esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,'')):'Mesa Certa'}<small>${state.settings.logo?'Mesa Certa':esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,''))||'Gestão de restaurante'}</small></div></div>
  <nav class="nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}${badge(k)}</button>`).join('')}</nav>
  <div class="sidebar-foot"><span class="cash-pill ${cashOpen()?'on':'off'}">Caixa ${cashOpen()?'aberto':'fechado'}</span><div style="margin-top:10px">${online()?`${esc(me.name||me.email)}<br>${roleLabel()}`:'Dados salvos neste navegador'}</div></div></aside>
  <main class="main"><header class="topbar"><div style="min-width:0"><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>
- <div class="top-right">${inboxBtn()}${installBtn('btn sm secondary hide-sm')}${online()?`<span id="syncPill" class="sync-pill ${sync.status}">${{ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[sync.status]}</span>`:''}<span class="cash-pill ${cashOpen()?'on':'off'}" style="cursor:pointer" onclick="${isAdmin()?"go('caixa')":''}">${cashOpen()?'Caixa aberto':'Caixa fechado'}</span>
+ <div class="top-right"><button class="theme-btn" onclick="toggleTheme()" title="Modo claro / escuro">${document.body.classList.contains('dark')?'☀️':'🌙'}</button>${inboxBtn()}${installBtn('btn sm secondary hide-sm')}${online()?`<span id="syncPill" class="sync-pill ${sync.status}">${{ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[sync.status]}</span>`:''}<span class="cash-pill ${cashOpen()?'on':'off'}" style="cursor:pointer" onclick="${isAdmin()?"go('caixa')":''}">${cashOpen()?'Caixa aberto':'Caixa fechado'}</span>
  ${online()?`<button class="user-btn" onclick="modal={type:'profile'};render()" title="Minha conta"><span class="avatar">${esc((me.name||me.email||'?').trim()[0].toUpperCase())}</span><span class="role-label"><strong>${esc((me.name||me.email).split(' ')[0])}</strong><small>${roleLabel()}</small></span></button>`
  :`<div class="role"><select aria-label="Perfil" onchange="setRole(this.value)"><option value="admin" ${isAdmin()?'selected':''}>Proprietário</option><option value="waiter" ${!isAdmin()?'selected':''}>Garçom</option></select></div>`}</div></header>
  <div class="content">${state.demo?`<div class="banner"><span><strong>Cardápio de exemplo:</strong> ${isAdmin()?'edite ou apague os produtos em Cardápio e ajuste as mesas em Ajustes.':'o proprietário ainda está configurando o cardápio.'}</span>${isAdmin()?`<button class="btn sm ghost" onclick="state.demo=false;save();render()">Ocultar aviso</button>`:''}</div>`:''}${content}</div></main>
@@ -888,6 +909,20 @@ function saveProduct(){
 }
 function setPhotoPreview(url,msg){const b=$('#photoPrev');if(b)b.innerHTML=url?`<img src="${esc(url)}" alt="">`:'<span>Sem foto</span>';const d=$('#photoDel');if(d)d.style.display=url?'':'none';if(msg!=null&&$('#photoMsg'))$('#photoMsg').textContent=msg}
 function shrinkImage(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res({blob:b,dataUrl:c.toDataURL('image/jpeg',q)}):rej(new Error('Imagem inválida')),'image/jpeg',q)};img.onerror=()=>rej(new Error('Não foi possível ler a imagem'));img.src=u})}
+async function uploadImage(file,name,max,q){
+ if(!/^image\//.test(file.type))throw new Error('Escolha uma imagem');
+ if(!online()){const r=await shrinkImage(file,Math.min(max,420),.72);return r.dataUrl}
+ const r=await shrinkImage(file,max,q);if(session.expires_at-60000<Date.now())await refreshSession();
+ const path=`${me.restaurant_id}/${name}-${Date.now().toString(36)}.jpg`;
+ const res=await fetch(`${API}/storage/v1/object/product-photos/${path}`,{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token,'Content-Type':'image/jpeg','cache-control':'31536000'},body:r.blob});
+ if(!res.ok){const e=await res.json().catch(()=>({}));const m=String(e.message||e.error||'');throw new Error(/security|policy|unauthorized/i.test(m)?'Sem permissão para enviar foto. Entre como proprietário.':m||'Falha ao enviar a foto')}
+ return `${API}/storage/v1/object/public/product-photos/${path}`;
+}
+async function pickBrandImage(kind,file){
+ if(!file||!isAdmin())return;toast('Enviando foto…');
+ try{const url=await uploadImage(file,kind,kind==='logo'?400:1400,.82);state.settings[kind]=url;save();render();toast(kind==='logo'?'Logo atualizada':'Capa atualizada')}catch(e){toast(ptErr(e.message),'err')}
+}
+function removeBrandImage(kind){state.settings[kind]='';save();render()}
 async function pickPhoto(file){
  if(!file)return;if(!/^image\//.test(file.type))return toast('Escolha uma imagem','err');
  const m=modal;
@@ -1030,7 +1065,18 @@ function pageConfig(){
  <div class="field"><label>Alerta de mesa demorada (minutos)</label><input name="lateMinutes" type="number" min="10" max="600" value="${st.lateMinutes||90}" ${dis}></div>
  ${online()?'':`<div class="field"><label>PIN do proprietário (opcional)</label><input name="adminPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${st.adminPin?'•••• (definido)':'Sem PIN'}" ${dis}><span class="meta">Deixe em branco para manter. Digite 0 para remover.</span></div>`}
  ${isAdmin()?`<div class="field full"><div class="actions"><button class="btn primary">Salvar ajustes</button></div></div>`:''}</form></div>
- ${isAdmin()?`<div class="card" style="margin-top:16px"><h2>Backup dos dados</h2><p class="meta" style="margin-top:0">${online()?'Os dados ficam no servidor e as vendas ficam registradas permanentemente. Exporte um backup de vez em quando por segurança.':'Os dados ficam só neste navegador. Exporte um backup com frequência e importe em outro aparelho quando precisar.'}</p>
+ ${isAdmin()?`<div class="card" style="margin-top:16px"><h2>🏪 Foto do restaurante</h2><p class="meta" style="margin-top:0">Aparece no menu do app e no cardápio que o cliente abre pelo QR Code / link.</p>
+ <div class="brand-edit">
+  <div><div class="lbl">Logo (quadrada)</div><div class="logo-prev">${st.logo?`<img src="${esc(st.logo)}" alt="">`:'<span>Sem logo</span>'}</div>
+   <div class="actions" style="margin-top:8px"><label class="btn sm secondary" style="cursor:pointer">📷 ${st.logo?'Trocar':'Enviar logo'}<input type="file" accept="image/*" hidden onchange="pickBrandImage('logo',this.files[0])"></label>${st.logo?`<button class="btn sm ghost" onclick="removeBrandImage('logo')">Remover</button>`:''}</div></div>
+  <div style="flex:1;min-width:220px"><div class="lbl">Foto de capa (fachada, ambiente ou prato)</div><div class="cover-prev">${st.cover?`<img src="${esc(st.cover)}" alt="">`:'<span>Sem capa</span>'}</div>
+   <div class="actions" style="margin-top:8px"><label class="btn sm secondary" style="cursor:pointer">📷 ${st.cover?'Trocar':'Enviar capa'}<input type="file" accept="image/*" hidden onchange="pickBrandImage('cover',this.files[0])"></label>${st.cover?`<button class="btn sm ghost" onclick="removeBrandImage('cover')">Remover</button>`:''}</div></div>
+ </div></div>
+ <div class="card" style="margin-top:16px"><h2>🔗 Integração com outros programas</h2><p class="meta" style="margin-top:0">Planilhas abrem no Excel, Google Planilhas e são aceitas pela maioria dos sistemas (PDV, contador, fiscal).</p>
+  <div class="actions"><button class="btn secondary" onclick="exportProductsCSV()">⬇️ Exportar cardápio (planilha)</button><button class="btn secondary" onclick="exportSalesCSV()">⬇️ Exportar vendas (planilha)</button>
+  <label class="btn ghost" style="cursor:pointer">⬆️ Importar cardápio de planilha<input type="file" accept=".csv,text/csv,.txt" hidden onchange="importProductsCSV(this.files[0]);this.value=''"></label></div>
+  <p class="meta" style="margin-bottom:0">Para importar, a planilha precisa das colunas: <strong>nome; categoria; preço</strong> (opcional: estoque; mínimo; descrição). Salve como CSV. Produtos com o mesmo nome são atualizados.</p></div>
+ <div class="card" style="margin-top:16px"><h2>Backup dos dados</h2><p class="meta" style="margin-top:0">${online()?'Os dados ficam no servidor e as vendas ficam registradas permanentemente. Exporte um backup de vez em quando por segurança.':'Os dados ficam só neste navegador. Exporte um backup com frequência e importe em outro aparelho quando precisar.'}</p>
  <div class="actions"><button class="btn secondary" onclick="exportData()">Exportar backup (.json)</button><button class="btn ghost" onclick="$('#importFile').click()">Importar backup</button><button class="btn danger" onclick="resetDemo()">${online()?'Zerar mesas, cardápio e caixa':'Restaurar demonstração'}</button></div></div>`:''}
  <div class="card" style="margin-top:16px"><h2>Sobre esta versão</h2><p style="margin:0">${online()?'Versão online: cada pessoa tem login próprio, os dados do restaurante são compartilhados em tempo real entre os aparelhos e o servidor bloqueia alterações de cardápio, caixa e equipe feitas por garçons. Não emite nota fiscal (NFC-e).':'Modo local: dados só neste navegador, sem login real. O PIN apenas evita trocas acidentais de perfil. Para a equipe usar em vários aparelhos, configure a versão online.'}</p></div>`};
 }
@@ -1047,6 +1093,39 @@ function saveSettings(){
  if(online()){state.settings.customerOrders=f.get('customerOrders')==='on';state.settings.delivery=f.get('delivery')==='on';state.settings.pickup=f.get('pickup')==='on';state.settings.deliveryFee=Math.max(0,r2(Number(f.get('deliveryFee'))||0))}
  const pin=(f.get('adminPin')||'').trim();if(pin==='0')state.settings.adminPin='';else if(pin)state.settings.adminPin=pin;
  save();render();toast('Ajustes salvos');
+}
+function csvDownload(rows,name){const csv='﻿'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Planilha baixada')}
+const brNum=v=>String(r2(v)).replace('.',',');
+function exportProductsCSV(){csvDownload([['nome','categoria','preço','estoque','mínimo','controla estoque','ativo','descrição'],...state.products.map(p=>[p.name,p.category,brNum(p.price),p.track?p.stock:'',p.track?p.min:'',p.track?'sim':'não',p.active?'sim':'não',p.description||''])],`cardapio-${new Date().toISOString().slice(0,10)}.csv`)}
+async function exportSalesCSV(){
+ let H=getSales('rep:all',0);if(!H){toast('Carregando vendas…');for(let i=0;i<20&&!H;i++){await new Promise(r=>setTimeout(r,500));H=getSales('rep:all',0)}}
+ H=H||[];if(!H.length)return toast('Ainda não há vendas','err');
+ const rows=[['data','hora','comanda','cliente','origem','itens','subtotal','serviço','desconto','total','pagamento']];
+ H.forEach(h=>{const d=new Date(h.closedAt);rows.push([d.toLocaleDateString('pt-BR'),d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),hLabel(h),h.customer||'',h.viaApp?'app':'balcão',h.orders.filter(o=>o.status!=='cancelled').map(o=>`${o.qty}x ${o.name}`).join(', '),brNum(h.subtotal??h.total),brNum(h.service||0),brNum(h.discount||0),brNum(h.total),(h.payments||[]).map(p=>p.method).join(' + ')])});
+ csvDownload(rows,`vendas-${new Date().toISOString().slice(0,10)}.csv`);
+}
+function parseCSV(t){const sep=(t.split('\n')[0].match(/;/g)||[]).length>=(t.split('\n')[0].match(/,/g)||[]).length?';':',';const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f.replace(/\r$/,''));rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+function importProductsCSV(file){
+ if(!file||!isAdmin())return;const rd=new FileReader();
+ rd.onload=()=>{try{
+  const rows=parseCSV(String(rd.result).replace(/^﻿/,''));if(rows.length<2)throw new Error('Planilha vazia');
+  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(),hd=rows[0].map(norm),col=(...n)=>hd.findIndex(h=>n.some(k=>h.includes(k)));
+  const ci={name:col('nome','produto','item','descricao do produto'),cat:col('categoria','grupo','secao'),price:col('preco','valor','price'),stock:col('estoque','qtd','quantidade'),min:col('minimo'),desc:col('descricao','detalhe')};
+  if(ci.name<0||ci.price<0)throw new Error('A planilha precisa das colunas "nome" e "preço"');
+  if(ci.desc===ci.name)ci.desc=-1;
+  const list=rows.slice(1).map(r=>({name:(r[ci.name]||'').trim(),category:ci.cat>=0?(r[ci.cat]||'').trim()||'Outros':'Outros',price:r2(parseMoney(r[ci.price])),stock:ci.stock>=0&&r[ci.stock]!==''?parseInt(r[ci.stock]):null,min:ci.min>=0?parseInt(r[ci.min])||0:null,description:ci.desc>=0?(r[ci.desc]||'').trim():null})).filter(p=>p.name&&p.price>=0);
+  if(!list.length)throw new Error('Nenhum produto válido encontrado');
+  const upd=list.filter(p=>state.products.some(x=>norm(x.name)===norm(p.name))).length;
+  askConfirm('Importar cardápio',`${list.length} produto(s) na planilha: ${list.length-upd} novo(s) e ${upd} já existente(s) que serão atualizados (preço, categoria${ci.stock>=0?', estoque':''}).`,'Importar',()=>{
+   list.forEach(p=>{const ex=state.products.find(x=>norm(x.name)===norm(p.name));
+    if(ex){ex.price=p.price;ex.category=p.category;if(p.description!=null)ex.description=p.description;if(p.stock!=null&&!isNaN(p.stock)){if(ex.track)logStock(ex,p.stock-ex.stock,'Importação de planilha');ex.stock=p.stock;ex.track=true}if(p.min!=null)ex.min=p.min;ex.active=true}
+    else{const np={id:uid(),name:p.name,category:p.category,price:p.price,track:p.stock!=null&&!isNaN(p.stock),stock:p.stock!=null&&!isNaN(p.stock)?p.stock:0,min:p.min||0,active:true,photo:'',description:p.description||''};state.products.push(np);if(np.track&&np.stock)logStock(np,np.stock,'Importação de planilha')}});
+   state.demo=false;save();go('catalogo');toast(`Cardápio importado: ${list.length} produto(s)`)});
+ }catch(e){toast(e.message,'err')}};
+ rd.readAsText(file,'utf-8');
 }
 function exportData(){
  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a'),d=new Date();
