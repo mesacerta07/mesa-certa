@@ -121,7 +121,10 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 .inbox-btn{position:relative;border:1px solid var(--line);background:#fff;border-radius:50%;width:38px;height:38px;font-size:17px}
 .inbox-btn.has{background:var(--amber-bg);border-color:#f0d49c;animation:ring 1.2s ease-in-out infinite}.inbox-btn span{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:1px 6px}
 @keyframes ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(0)}}
-.order-banner{background:var(--amber-bg)}.order-card{margin-bottom:12px;border-left:4px solid var(--amber)}.note{font-size:12px;color:#8a5a14;font-style:italic}
+.order-banner{background:var(--amber-bg)}.order-card.del{border-left-color:var(--green3)}.del-card{border-top-color:var(--green3)!important}
+.del-info{background:#f3faf6;padding:12px;margin-top:12px}.del-info a{color:var(--green2);font-weight:650}
+.del-link{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;background:#f3faf6}
+.kind-pick{display:grid;gap:10px;margin-top:14px}.kind-pick button{text-align:left;padding:18px;font-size:16px}.kind-pick small{display:block;color:var(--muted);font-weight:500;margin-top:2px}.order-card{margin-bottom:12px;border-left:4px solid var(--amber)}.note{font-size:12px;color:#8a5a14;font-style:italic}
 .qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.qr-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;text-align:center}.qr-item img{width:140px;height:140px}
 .linkish.inline{display:inline;padding:0;font-size:inherit}
 .cust{min-height:100vh;background:var(--cream);padding-bottom:90px}.cust-head{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:14px 16px calc(14px);padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -229,7 +232,11 @@ function demo(){
   tables:Array.from({length:12},(_,i)=>freshTable(i+1)),history:[],cash:null,cashHistory:[],stockLog:[],role:'admin'};
 }
 function freshTable(id){return{id,status:'free',notes:'',customer:'',openedAt:null,people:1,orders:[]}}
-const tableName=id=>(state.settings.tableNames||{})[id]||`Mesa ${pad(id)}`;
+const isDel=t=>!!t&&t.id>=1000;
+const realTables=()=>state.tables.filter(t=>t.id<1000);
+const tableName=id=>{if(id>=1000){const t=state.tables.find(x=>x.id===id);return `${t?.dtype==='retirada'?'Retirada':'Entrega'} #${id-999}`}return (state.settings.tableNames||{})[id]||`Mesa ${pad(id)}`};
+const hLabel=h=>h.label||tableName(h.tableId);
+const waLink=(phone,text)=>`https://wa.me/55${String(phone).replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')}${text?'?text='+encodeURIComponent(text):''}`;
 function migrateV1(o){
  const s=demo();s.demo=!!o.demo;s.role=o.role||'admin';
  if(o.settings?.restaurant)s.settings.restaurant=o.settings.restaurant;
@@ -387,10 +394,10 @@ const findRecord=id=>state.history.find(x=>x.id===id)||Object.values(salesCache)
 /* ================= cardápio do cliente (link / QR da mesa) ================= */
 const QP=new URLSearchParams(location.search);
 const custMode=!!QP.get('pedido');
-const cust={token:(QP.get('pedido')||'').toLowerCase(),table:parseInt(QP.get('mesa'))||null,menu:null,error:'',cat:'',q:'',cart:{},notes:{},name:'',note:'',sending:false,view:'menu',orders:[]};
+const cust={token:(QP.get('pedido')||'').toLowerCase(),table:parseInt(QP.get('mesa'))||null,kind:QP.get('mesa')?'mesa':'',phone:'',address:'',pay:'Pix',change:'',menu:null,error:'',cat:'',q:'',cart:{},notes:{},name:'',note:'',sending:false,view:'menu',orders:[]};
 const CUST_KEY=()=>'mesa-certa-cliente-'+cust.token;
-function custLoad(){try{const d=JSON.parse(localStorage.getItem(CUST_KEY()))||{};cust.name=d.name||'';cust.orders=(d.orders||[]).filter(o=>Date.now()-o.at<6*3600e3)}catch{}}
-function custSave(){try{localStorage.setItem(CUST_KEY(),JSON.stringify({name:cust.name,orders:cust.orders}))}catch{}}
+function custLoad(){try{const d=JSON.parse(localStorage.getItem(CUST_KEY()))||{};cust.name=d.name||'';cust.phone=d.phone||'';cust.address=d.address||'';cust.orders=(d.orders||[]).filter(o=>Date.now()-o.at<6*3600e3)}catch{}}
+function custSave(){try{localStorage.setItem(CUST_KEY(),JSON.stringify({name:cust.name,phone:cust.phone,address:cust.address,orders:cust.orders}))}catch{}}
 async function anonRpc(fn,body){
  const r=await fetch(`${API}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:CFG.anonKey,'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{throw new Error('Sem conexão com a internet')});
  const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(ptErr(d?.message||'Erro '+r.status));return d;
@@ -401,9 +408,9 @@ async function custBoot(){
  booting=false;render();custPoll();setInterval(custPoll,6000);
 }
 async function custPoll(){
- const pend=cust.orders.filter(o=>o.status==='pending');if(!pend.length)return;
+ const pend=cust.orders.filter(o=>o.status==='pending'||(o.status==='accepted'&&o.kind&&o.kind!=='mesa'&&o.progress!=='Entregue'));if(!pend.length)return;
  try{const r=await anonRpc('order_status',{p_token:cust.token,p_ids:pend.map(o=>o.id)});let ch=false;
-  r.forEach(x=>{const o=cust.orders.find(y=>y.id===x.id);if(o&&o.status!==x.status){o.status=x.status;ch=true;if(x.status==='accepted'){toast('Pedido confirmado! ✅');navigator.vibrate?.(200)}if(x.status==='rejected')toast('Um pedido foi recusado. Chame o garçom.','err')}});
+  r.forEach(x=>{const o=cust.orders.find(y=>y.id===x.id);if(o&&(x.progress||'')!==(o.progress||'')){o.progress=x.progress;ch=true;if(x.progress&&x.progress!=='Em preparo')toast(x.progress==='Saiu para entrega'?'🛵 Seu pedido saiu para entrega!':x.progress==='Pronto para retirar'?'✅ Seu pedido está pronto para retirar!':x.progress)}if(o&&o.status!==x.status){o.status=x.status;ch=true;if(x.status==='accepted'){toast('Pedido confirmado! ✅');navigator.vibrate?.(200)}if(x.status==='rejected')toast('Um pedido foi recusado. Chame o garçom.','err')}});
   if(ch){custSave();render()}}catch{}
 }
 const custTableName=id=>{const t=cust.menu?.tables?.find(x=>x.id===id);return t?.name||`Mesa ${pad(id)}`};
@@ -412,12 +419,17 @@ const custTotal=()=>r2(sum(custItems().map(x=>x.p.price*x.q)));
 function custAdd(id,d){const q=Math.max(0,Math.min(50,(cust.cart[id]||0)+d));if(q)cust.cart[id]=q;else delete cust.cart[id];render()}
 async function custSend(){
  const name=($('#custName')?.value||'').trim();cust.name=name;cust.note=($('#custNote')?.value||'').trim();
- if(!cust.table)return toast('Escolha a sua mesa','err');
+ const del=cust.kind==='entrega'||cust.kind==='retirada';
+ if(del){cust.phone=($('#custPhone')?.value||'').trim();cust.address=($('#custAddr')?.value||'').trim();cust.change=($('#custChange')?.value||'').trim()}
+ if(!del&&!cust.table)return toast('Escolha a sua mesa','err');
  if(!name)return toast('Informe seu nome','err');
+ if(del&&cust.phone.replace(/\D/g,'').length<10)return toast('Informe seu telefone com DDD','err');
+ if(cust.kind==='entrega'&&cust.address.length<8)return toast('Informe o endereço completo','err');
  const items=custItems().map(x=>({id:x.id,qty:x.q,note:cust.notes[x.id]||''}));if(!items.length)return toast('Seu pedido está vazio','err');
  cust.sending=true;render();
- try{const r=await anonRpc('place_order',{p_token:cust.token,p_table:cust.table,p_name:name,p_items:items,p_note:cust.note});
-  cust.orders.unshift({id:r.id,at:Date.now(),total:r.total,status:'pending',items:custItems().map(x=>`${x.q}× ${x.p.name}`)});
+ try{const payNote=del?`Pagamento: ${cust.pay}${cust.pay==='Dinheiro'&&cust.change?` (troco para R$ ${cust.change})`:''}`:'';
+  const r=await anonRpc('place_order',{p_token:cust.token,p_table:del?null:cust.table,p_name:name,p_items:items,p_note:[payNote,cust.note].filter(Boolean).join(' · '),p_kind:del?cust.kind:'mesa',p_phone:cust.phone,p_address:cust.kind==='entrega'?cust.address:''});
+  cust.orders.unshift({id:r.id,at:Date.now(),total:r.total,status:'pending',kind:cust.kind||'mesa',progress:'',items:custItems().map(x=>`${x.q}× ${x.p.name}`)});
   cust.cart={};cust.notes={};cust.note='';cust.view='status';custSave();toast('Pedido enviado! Aguarde a confirmação.');
  }catch(e){toast(e.message,'err')}
  cust.sending=false;render();
@@ -426,22 +438,33 @@ function custRender(){
  if(!configured()||cust.error||!cust.menu)return `<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Cardápio</h1><p class="brandline" style="margin:10px 0 0">${cust.error?esc(cust.error):'Carregando…'}</p></div></div>`;
  const M=cust.menu,count=sum(Object.values(cust.cart)),cats=[...new Set(M.products.map(p=>p.category||'Outros'))];
  if(!M.enabled)return `<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>${esc(M.restaurant)}</h1><p class="brandline">Os pedidos pelo celular estão desativados no momento. Chame o garçom. 🙂</p></div></div>`;
- const headHtml=`<header class="cust-head"><div><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${cust.table?`📍 ${esc(custTableName(cust.table))} · <button class="linkish inline" onclick="cust.table=null;render()">trocar</button>`:'Escolha sua mesa'}</div></div>
+ const D=M.delivery||{},canDel=D.enabled||D.pickup,kindTxt=cust.kind==='entrega'?'🛵 Entrega':cust.kind==='retirada'?'🏃 Retirada no local':cust.table?`📍 ${esc(custTableName(cust.table))}`:'';
+ const headHtml=`<header class="cust-head"><div><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${kindTxt?`${kindTxt} · <button class="linkish inline" onclick="cust.table=null;cust.kind='';render()">trocar</button>`:'Como você quer pedir?'}</div></div>
   ${cust.orders.length?`<button class="btn sm ${cust.view==='status'?'primary':'secondary'}" onclick="cust.view=cust.view==='status'?'menu':'status';render()">Meus pedidos${cust.orders.some(o=>o.status==='pending')?' ⏳':''}</button>`:''}</header>`;
- if(!cust.table)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Em qual mesa você está?</h2><div class="grid tables" style="margin-top:12px">${M.tables.map(t=>`<button class="card table-card" style="min-height:80px" onclick="cust.table=${t.id};render()"><h3>${esc(t.name||'Mesa '+pad(t.id))}</h3></button>`).join('')}</div></div></div>`;
+ if(!cust.kind&&canDel)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Como você quer pedir?</h2><div class="kind-pick">
+  ${D.enabled?`<button class="card" onclick="cust.kind='entrega';render()"><strong>🛵 Entrega</strong><small>Receba em casa${D.fee>0?` · taxa ${money(D.fee)}`:''}</small></button>`:''}
+  ${D.pickup?`<button class="card" onclick="cust.kind='retirada';render()"><strong>🏃 Retirar no local</strong><small>Peça agora e busque quando estiver pronto</small></button>`:''}
+  <button class="card" onclick="cust.kind='mesa';render()"><strong>🍽️ Estou no restaurante</strong><small>Escolher a minha mesa</small></button></div></div></div>`;
+ if(!cust.kind)cust.kind='mesa';
+ if(cust.kind==='mesa'&&!cust.table)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Em qual mesa você está?</h2><div class="grid tables" style="margin-top:12px">${M.tables.map(t=>`<button class="card table-card" style="min-height:80px" onclick="cust.table=${t.id};render()"><h3>${esc(t.name||'Mesa '+pad(t.id))}</h3></button>`).join('')}</div></div></div>`;
  if(cust.view==='status')return `<div class="cust">${headHtml}<div class="cust-body"><h2>Meus pedidos</h2>${cust.orders.map(o=>`<div class="card" style="margin-top:10px"><div class="row between"><strong>${new Date(o.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</strong>
-  <span class="badge ${o.status==='accepted'?'ok':o.status==='rejected'?'cancel':'busy'}">${o.status==='accepted'?'✅ Confirmado':o.status==='rejected'?'Recusado':'⏳ Aguardando o garçom'}</span></div>
+  <span class="badge ${o.status==='accepted'?'ok':o.status==='rejected'?'cancel':'busy'}">${o.status==='accepted'?(o.progress&&o.progress!=='Em preparo'?(o.progress==='Saiu para entrega'?'🛵 Saiu para entrega':o.progress==='Pronto para retirar'?'✅ Pronto para retirar':o.progress==='Entregue'?'✔ Entregue':esc(o.progress)):(o.kind&&o.kind!=='mesa'?'👨‍🍳 Confirmado · em preparo':'✅ Confirmado')):o.status==='rejected'?'Recusado':(o.kind&&o.kind!=='mesa'?'⏳ Aguardando o restaurante':'⏳ Aguardando o garçom')}</span></div>
   <div class="meta" style="margin-top:6px">${o.items.map(esc).join('<br>')}</div><div style="margin-top:6px;font-weight:700">${money(o.total)}</div></div>`).join('')}
   <button class="btn primary block" style="margin-top:16px" onclick="cust.view='menu';render()">Pedir mais</button></div></div>`;
  if(cust.view==='cart'){const it=custItems();return `<div class="cust">${headHtml}<div class="cust-body"><div class="row between"><h2>Seu pedido</h2><button class="btn sm ghost" onclick="cust.view='menu';render()">← Cardápio</button></div>
   ${it.length?it.map(x=>`<div class="cart-row"><div><strong>${esc(x.p.name)}</strong><div class="meta">${money(x.p.price)} un.</div>
    <input class="input" style="margin-top:6px;padding:6px 10px;font-size:13px" maxlength="120" placeholder="Observação (ex.: sem cebola)" value="${esc(cust.notes[x.id]||'')}" oninput="cust.notes['${x.id}']=this.value"></div>
    <div class="qty"><button onclick="custAdd('${x.id}',-1)">−</button><b>${x.q}</b><button onclick="custAdd('${x.id}',1)">+</button></div><strong>${money(x.p.price*x.q)}</strong></div>`).join(''):'<div class="empty">Nenhum item ainda.</div>'}
-  <div class="total-row grand"><span>Total</span><span>${money(custTotal())}</span></div>
-  <div class="field" style="margin-top:12px"><label for="custName">Seu nome</label><input id="custName" class="input" maxlength="60" value="${esc(cust.name)}" placeholder="Para o garçom saber de quem é" oninput="cust.name=this.value"></div>
+  ${cust.kind==='entrega'&&D.fee>0?`<div class="total-row"><span>Taxa de entrega</span><span>${money(D.fee)}</span></div>`:''}
+  <div class="total-row grand"><span>Total</span><span>${money(custTotal()+(cust.kind==='entrega'?Number(D.fee)||0:0))}</span></div>
+  <div class="field" style="margin-top:12px"><label for="custName">Seu nome</label><input id="custName" class="input" maxlength="60" value="${esc(cust.name)}" placeholder="${cust.kind==='mesa'?'Para o garçom saber de quem é':'Nome para o pedido'}" oninput="cust.name=this.value"></div>
+  ${cust.kind==='entrega'||cust.kind==='retirada'?`<div class="field" style="margin-top:10px"><label for="custPhone">Telefone / WhatsApp</label><input id="custPhone" class="input" type="tel" inputmode="tel" maxlength="20" value="${esc(cust.phone)}" placeholder="(11) 99999-9999" oninput="cust.phone=this.value"></div>`:''}
+  ${cust.kind==='entrega'?`<div class="field" style="margin-top:10px"><label for="custAddr">Endereço completo</label><textarea id="custAddr" class="input" maxlength="300" rows="2" placeholder="Rua, número, bairro, complemento, ponto de referência" oninput="cust.address=this.value">${esc(cust.address)}</textarea></div>`:''}
+  ${cust.kind==='entrega'||cust.kind==='retirada'?`<div class="field" style="margin-top:10px"><label>Forma de pagamento</label><div class="chips">${['Pix','Dinheiro','Cartão'].map(x=>`<button type="button" class="chip ${cust.pay===x?'on':''}" onclick="cust.pay='${x}';render()">${x}</button>`).join('')}</div></div>
+  ${cust.pay==='Dinheiro'?`<div class="field" style="margin-top:10px"><label for="custChange">Troco para quanto? (opcional)</label><input id="custChange" class="input" inputmode="decimal" maxlength="10" value="${esc(cust.change)}" placeholder="Ex.: 100" oninput="cust.change=this.value"></div>`:''}`:''}
   <div class="field" style="margin-top:10px"><label for="custNote">Observação geral (opcional)</label><input id="custNote" class="input" maxlength="300" value="${esc(cust.note)}" oninput="cust.note=this.value"></div>
-  <button class="btn primary block" style="margin-top:16px;padding:14px" onclick="custSend()" ${!it.length||cust.sending?'disabled':''}>${cust.sending?'Enviando…':`Enviar pedido · ${money(custTotal())}`}</button>
-  <p class="meta" style="text-align:center">O garçom confirma o pedido e ele entra na conta da sua mesa.</p></div></div>`}
+  <button class="btn primary block" style="margin-top:16px;padding:14px" onclick="custSend()" ${!it.length||cust.sending?'disabled':''}>${cust.sending?'Enviando…':`Enviar pedido · ${money(custTotal()+(cust.kind==='entrega'?Number(D.fee)||0:0))}`}</button>
+  <p class="meta" style="text-align:center">${cust.kind==='mesa'?'O garçom confirma o pedido e ele entra na conta da sua mesa.':'O restaurante confirma o pedido e você acompanha o andamento aqui.'}</p></div></div>`}
  const q=cust.q.toLowerCase(),list=M.products.filter(p=>(!cust.cat||(p.category||'Outros')===cust.cat)&&(!q||p.name.toLowerCase().includes(q)));
  return `<div class="cust">${headHtml}<div class="cust-body">
   <input id="custSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(cust.q)}" oninput="cust.q=this.value;render()" autocomplete="off">
@@ -457,16 +480,18 @@ const inbox={rows:[],seen:new Set(),first:true};
 async function pollOrders(){
  if(!online()||!me||document.hidden||state.settings.customerOrders===false)return;
  try{
-  const rows=await api(`/rest/v1/customer_orders?status=eq.pending&select=id,table_id,customer_name,note,items,total,created_at&order=created_at`);
+  const rows=await api(`/rest/v1/customer_orders?status=eq.pending&select=id,table_id,customer_name,note,items,total,created_at,kind,phone,address,fee&order=created_at`);
   const fresh=rows.filter(r=>!inbox.seen.has(r.id));rows.forEach(r=>inbox.seen.add(r.id));
   const changed=rows.length!==inbox.rows.length||fresh.length;inbox.rows=rows;
-  if(fresh.length&&!inbox.first){beep();navigator.vibrate?.([200,100,200]);toast(`🛎️ Novo pedido: ${tableName(fresh[0].table_id)}${fresh[0].customer_name?' · '+fresh[0].customer_name:''}`)}
+  if(fresh.length&&!inbox.first){beep();navigator.vibrate?.([200,100,200]);toast(`🛎️ Novo pedido: ${fresh[0].kind&&fresh[0].kind!=='mesa'?(fresh[0].kind==='entrega'?'Entrega':'Retirada'):tableName(fresh[0].table_id)}${fresh[0].customer_name?' · '+fresh[0].customer_name:''}`)}
   inbox.first=false;document.title=(rows.length?`(${rows.length}) `:'')+'Mesa Certa';
   if(changed){if(modal?.type==='inbox'||!modal&&!dialog)render();else{const b=$('#inboxBtn');if(b)b.outerHTML=inboxBtn()}}
  }catch{}
 }
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.15);o.start(c.currentTime+t);o.stop(c.currentTime+t+.16)})}catch{}}
 const inboxBtn=()=>online()&&state.settings.customerOrders!==false?`<button id="inboxBtn" class="inbox-btn ${inbox.rows.length?'has':''}" onclick="modal={type:'inbox'};render()" title="Pedidos dos clientes">🛎️${inbox.rows.length?`<span>${inbox.rows.length}</span>`:''}</button>`:'';
+function setProgress(id,p){const t=T(id);t.progress=p;save();render();if(t.orderId&&online())api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:p}}).catch(()=>{});
+ if(t.phone&&confirm)toast('Status atualizado. O cliente vê na tela dele.');}
 async function reviewOrder(id,accept){
  const o=inbox.rows.find(x=>x.id===id);if(!o)return;
  try{
@@ -474,13 +499,18 @@ async function reviewOrder(id,accept){
   inbox.rows=inbox.rows.filter(x=>x.id!==id);
   if(!ok){toast('Esse pedido já foi atendido por outra pessoa');render();return}
   if(accept){
-   const t=T(o.table_id);if(!t){toast('Mesa não existe mais','err');render();return}
+   let t;
+   if(o.kind&&o.kind!=='mesa'){const nid=Math.max(999,...state.tables.map(x=>x.id))+1;t={...freshTable(nid),dtype:o.kind,phone:o.phone,address:o.address,orderId:o.id,progress:'',status:'busy',openedAt:now()};state.tables.push(t)}
+   else t=T(o.table_id);
+   if(!t){toast('Mesa não existe mais','err');render();return}
    if(t.status==='free'){t.status='busy';t.openedAt=now();t.people=t.people||1}
    if(!t.customer&&o.customer_name)t.customer=o.customer_name;
    if(o.note)t.notes=[t.notes,`Cliente: ${o.note}`].filter(Boolean).join(' | ');
    o.items.forEach(it=>{const p=P(it.id);
     t.orders.push({id:uid(),productId:it.id,name:it.name,price:Number(it.price),qty:it.qty,status:'active',note:it.note||'',createdAt:now(),by:`Cliente${o.customer_name?' '+o.customer_name:''} · aceito por ${roleName()}`});
     if(p&&p.track){const d=Math.min(it.qty,Math.max(0,p.stock));p.stock-=d;logStock(p,-d,`Pedido do cliente · ${tableName(t.id)}`)}});
+   if(Number(o.fee)>0)t.orders.push({id:uid(),productId:null,name:'Taxa de entrega',price:Number(o.fee),qty:1,status:'active',note:'',createdAt:now(),by:'Sistema'});
+   if(t.orderId&&online())api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:'Em preparo'}}).catch(()=>{});
    save();toast(`Pedido lançado em ${tableName(t.id)}`);
   }else toast('Pedido recusado');
   render();
@@ -490,7 +520,7 @@ const menuLink=id=>`${location.origin}${location.pathname}?pedido=${me.menu_toke
 const qrImg=(url,size=220)=>`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(url)}`;
 async function printQRs(){
  const name=state.settings.restaurant,box=$('#print');
- box.className='print-qr';box.innerHTML=state.tables.map(t=>`<div class="qr-card"><h3>${esc(name)}</h3><div class="qr-t">${esc(tableName(t.id))}</div><img src="${qrImg(menuLink(t.id),400)}" alt=""><div>Aponte a câmera do celular<br>para ver o cardápio e pedir</div></div>`).join('');
+ box.className='print-qr';box.innerHTML=realTables().map(t=>`<div class="qr-card"><h3>${esc(name)}</h3><div class="qr-t">${esc(tableName(t.id))}</div><img src="${qrImg(menuLink(t.id),400)}" alt=""><div>Aponte a câmera do celular<br>para ver o cardápio e pedir</div></div>`).join('');
  toast('Preparando os QR Codes…');
  await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
  window.print();setTimeout(()=>{box.className=''},1500);
@@ -706,20 +736,24 @@ function render(){
 /* ================= mesas ================= */
 function lowStock(){return state.products.filter(p=>p.active&&p.track&&p.stock<=p.min)}
 function pageTables(){
- const busy=state.tables.filter(t=>t.status==='busy'),c=state.cash,sales=c?sum(c.payments,'amount'):0,closes=c?new Set(c.payments.map(p=>p.historyId)).size:0;
+ const busy=realTables().filter(t=>t.status==='busy'),dels=state.tables.filter(isDel),c=state.cash,sales=c?sum(c.payments,'amount'):0,closes=c?new Set(c.payments.map(p=>p.historyId)).size:0;
  const late=state.settings.lateMinutes||90;
- const list=state.tables.filter(t=>ui.tableFilter==='all'||(ui.tableFilter==='busy'?t.status==='busy':t.status==='free'));
- return{title:'Mesas',sub:`${busy.length} ocupada(s) de ${state.tables.length}`,html:`
+ const list=realTables().filter(t=>ui.tableFilter==='all'||(ui.tableFilter==='busy'?t.status==='busy':t.status==='free'));
+ return{title:'Mesas',sub:`${busy.length} ocupada(s) de ${realTables().length}${dels.length?` · ${dels.length} entrega(s)`:''}`,html:`
  ${!cashOpen()?`<div class="banner"><span><strong>Caixa fechado.</strong> É possível lançar pedidos, mas o recebimento só funciona com o caixa aberto.</span>${isAdmin()?`<button class="btn sm primary" onclick="modal={type:'openCash'};render()">Abrir caixa</button>`:''}</div>`:''}
  ${canInstall()?`<div class="banner" style="background:var(--mint);border-color:#cfe5dc;color:var(--green)"><span><strong>Use como app:</strong> instale o Mesa Certa na tela inicial — abre em tela cheia, mais rápido.</span><button class="btn sm primary" onclick="installApp()">Instalar</button></div>`:''}
  <div class="grid stats">
-  <div class="card stat"><span>Mesas ocupadas</span><strong>${busy.length} / ${state.tables.length}</strong></div>
-  <div class="card stat"><span>Em aberto nas mesas</span><strong>${money(sum(busy.map(tableTotal)))}</strong></div>
+  <div class="card stat"><span>Mesas ocupadas</span><strong>${busy.length} / ${realTables().length}</strong></div>
+  <div class="card stat"><span>Em aberto</span><strong>${money(sum(busy.concat(dels).map(tableTotal)))}</strong></div>
   ${isAdmin()?`<div class="card stat"><span>Vendido no caixa</span><strong>${money(sales)}</strong><small>${closes} comanda(s)</small></div>
   <div class="card stat"><span>Ticket médio</span><strong>${money(closes?sales/closes:0)}</strong></div>`:''}
   <div class="card stat" style="cursor:pointer" onclick="ui.stockFilter='low';go('estoque')"><span>Estoque baixo</span><strong class="${lowStock().length?'danger-text':''}">${lowStock().length} item(ns)</strong></div>
  </div>
  ${inbox.rows.length?`<div class="banner order-banner"><span>🛎️ <strong>${inbox.rows.length} pedido(s) de cliente</strong> aguardando confirmação</span><button class="btn sm primary" onclick="modal={type:'inbox'};render()">Ver pedidos</button></div>`:''}
+ ${dels.length?`<div class="section-head" style="margin-bottom:10px"><h2>🛵 Entregas e retiradas</h2></div><div class="grid tables" style="margin-bottom:22px">${dels.map(t=>`<button class="card table-card busy del-card" onclick="openTable(${t.id})">
+  <div class="row between" style="width:100%"><h3>${esc(tableName(t.id))}</h3><span class="badge ${t.progress?'ok':'busy'}">${esc(t.progress||'Em preparo')}</span></div>
+  <div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer||'')}</div>${t.address?`<div class="meta" style="margin-top:2px">📍 ${esc(t.address.slice(0,60))}</div>`:''}
+  <div class="meta" style="margin-top:4px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span></div><div class="amount" style="margin-top:auto;padding-top:8px">${money(tableTotal(t))}</div></button>`).join('')}</div>`:''}
  <div class="section-head"><div class="chips">${[['all','Todas'],['free','Livres'],['busy','Ocupadas']].map(([k,l])=>`<button class="chip ${ui.tableFilter===k?'on':''}" onclick="ui.tableFilter='${k}';render()">${l}</button>`).join('')}</div>
  <div class="actions">${online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost" onclick="modal={type:'qr'};render()">📱 QR Code / link do cliente</button>`:''}${isAdmin()?`<button class="btn secondary" onclick="addTable()">+ Mesa</button>`:''}</div></div>
  ${list.length?`<div class="grid tables">${list.map(t=>{const b=t.status==='busy',isLate=b&&mins(t.openedAt)>=late,n=sum(activeOrders(t),'qty');
@@ -728,7 +762,7 @@ function pageTables(){
   ${b&&t.customer?`<div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer)}</div>`:''}${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
   :`<div class="meta" style="margin-top:auto">Toque para abrir</div>`}</button>`}).join('')}</div>`:`<div class="card empty">Nenhuma mesa neste filtro.</div>`}`};
 }
-function addTable(){if(!isAdmin())return;const next=state.tables.reduce((m,t)=>Math.max(m,t.id),0)+1;state.tables.push(freshTable(next));save();render();toast(`Mesa ${next} adicionada`)}
+function addTable(){if(!isAdmin())return;const next=realTables().reduce((m,t)=>Math.max(m,t.id),0)+1;state.tables.push(freshTable(next));save();render();toast(`Mesa ${next} adicionada`)}
 function openTable(id){modal={type:'table',id,q:'',cat:''};render()}
 function addProduct(pid){
  const t=T(modal.id),p=P(pid);if(!t||!p)return;
@@ -758,7 +792,7 @@ let custTimer;function customerInput(v){const t=T(modal.id);t.customer=v.slice(0
 function renameTable(id){askInput('Nome da mesa','Ex.: Varanda 1, Balcão, Mesa 12. Deixe em branco para o nome padrão.',(state.settings.tableNames||{})[id]||'',`Mesa ${pad(id)}`,v=>{state.settings.tableNames={...(state.settings.tableNames||{})};v=v.trim().slice(0,30);if(v)state.settings.tableNames[id]=v;else delete state.settings.tableNames[id];save();render()})}
 let notesTimer;function noteInput(v){const t=T(modal.id);t.notes=v;clearTimeout(notesTimer);notesTimer=setTimeout(save,300)}
 function setPeople(d){const t=T(modal.id);t.people=Math.max(1,(t.people||1)+d);save();render()}
-function releaseTable(id){const t=T(id);askConfirm('Liberar mesa',`Liberar a mesa ${t.id} sem cobrança? Não há itens ativos.`,'Liberar',()=>{Object.assign(t,freshTable(t.id));modal=null;save();render();toast(`Mesa ${t.id} liberada`)})}
+function releaseTable(id){const t=T(id);askConfirm(isDel(t)?'Cancelar pedido':'Liberar mesa',isDel(t)?`Cancelar ${tableName(t.id)} sem cobrança?`:`Liberar ${tableName(t.id)} sem cobrança? Não há itens ativos.`,isDel(t)?'Cancelar pedido':'Liberar',()=>{if(isDel(t))state.tables=state.tables.filter(x=>x!==t);else Object.assign(t,freshTable(t.id));modal=null;save();render();toast(`${tableName(t.id)} liberada`)})}
 function doTransfer(){
  const from=T(modal.id),to=T(Number($('#transferTo').value));if(!to)return;
  if(to.status==='free'){Object.assign(to,{status:'busy',openedAt:from.openedAt,notes:from.notes,people:from.people,orders:from.orders})}
@@ -774,7 +808,7 @@ function bill(t,pay){
 }
 function beginClose(id){
  if(!cashOpen())return toast(isAdmin()?'Abra o caixa antes de receber':'Peça ao administrador para abrir o caixa','err');
- modal={type:'payment',id,pay:{service:(Number(state.settings.serviceFee)||0)>0,discount:0,entries:[],method:'Pix',draft:null,people:T(id).people||1}};render();
+ modal={type:'payment',id,pay:{service:(Number(state.settings.serviceFee)||0)>0&&!isDel(T(id)),discount:0,entries:[],method:'Pix',draft:null,people:T(id).people||1}};render();
 }
 function addPay(method,raw){
  const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
@@ -787,11 +821,11 @@ function addPay(method,raw){
 function finishPayment(){
  const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
  if(b.remaining>0.004)return toast('Ainda falta receber '+money(b.remaining),'err');
- const rec={id:uid(),tableId:t.id,customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
+ const rec={id:uid(),tableId:t.id,label:tableName(t.id),kind:isDel(t)?t.dtype:'mesa',phone:t.phone||'',address:t.address||'',customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
   subtotal:b.sub,service:b.service,discount:b.discount,total:b.total,payments:pay.entries.length?clone(pay.entries):[{method:'Cortesia',amount:0,received:0,change:0}],change:b.change,cashId:state.cash.id,by:roleName()};
  state.history.unshift(rec);if(online())state.history=state.history.slice(0,40);queueSale(rec);
  rec.payments.forEach(e=>state.cash.payments.push({id:uid(),historyId:rec.id,amount:e.amount,method:e.method,at:rec.closedAt}));
- Object.assign(t,freshTable(t.id));save();modal={type:'receipt',id:rec.id};render();toast(`${tableName(rec.tableId)} encerrada`);
+ if(isDel(t)){if(t.orderId)api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:'Entregue'}}).catch(()=>{});state.tables=state.tables.filter(x=>x!==t)}else Object.assign(t,freshTable(t.id));save();modal={type:'receipt',id:rec.id};render();toast(`${tableName(rec.tableId)} encerrada`);
 }
 
 /* ================= cardápio ================= */
@@ -803,7 +837,7 @@ function pageCatalog(){
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th class="num">Estoque</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr>
  <td><div class="row">${p.photo?`<img class="thumb" src="${esc(p.photo)}" alt="" loading="lazy">`:`<span class="thumb ph">${esc((p.name||'?')[0])}</span>`}<strong>${esc(p.name)}</strong></div></td><td>${esc(p.category)}</td><td class="num">${money(p.price)}</td><td class="num">${p.track?p.stock:'<span class="meta">não controla</span>'}</td>
  <td><span class="badge ${p.active?'ok':'gray'}">${p.active?'Ativo':'Inativo'}</span></td>
- <td class="num">${isAdmin()?`<button class="btn sm ghost" onclick="modal={type:'product',id:'${p.id}'};render()">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Nenhum produto encontrado.</div>`}</div>`};
+ <td class="num">${isAdmin()?`<div class="actions" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm ghost" title="Foto" onclick="modal={type:'product',id:'${p.id}'};render()">📷</button><button class="btn sm ghost" onclick="modal={type:'product',id:'${p.id}'};render()">Editar</button></div>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Nenhum produto encontrado.</div>`}</div>`};
 }
 function saveProduct(){
  if(!isAdmin())return;const f=new FormData($('#productForm')),id=f.get('id');
@@ -824,8 +858,8 @@ async function pickPhoto(file){
   const r=await shrinkImage(file,900,.82);setPhotoPreview(r.dataUrl,'Enviando foto…');m.uploading=true;
   if(session.expires_at-60000<Date.now())await refreshSession();
   const path=`${me.restaurant_id}/${m.newId}-${Date.now().toString(36)}.jpg`;
-  const res=await fetch(`${API}/storage/v1/object/product-photos/${path}`,{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'31536000'},body:r.blob});
-  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.message||e.error||'Falha ao enviar a foto')}
+  const res=await fetch(`${API}/storage/v1/object/product-photos/${path}`,{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token,'Content-Type':'image/jpeg','cache-control':'31536000'},body:r.blob});
+  if(!res.ok){const e=await res.json().catch(()=>({}));const m=String(e.message||e.error||'');throw new Error(/security|policy|unauthorized/i.test(m)?'Sem permissão para enviar foto. Entre como proprietário.':/size|large/i.test(m)?'Foto muito grande':m||'Falha ao enviar a foto')}
   m.photo=`${API}/storage/v1/object/public/product-photos/${path}`;setPhotoPreview(m.photo,'Foto enviada. Salve o produto.');
  }catch(e){toast(ptErr(e.message),'err');setPhotoPreview(m.photo,'')}
  finally{m.uploading=false}
@@ -934,10 +968,10 @@ function pageReports(){
 /* ================= histórico ================= */
 function pageHistory(){
  const q=ui.histQ.trim().toLowerCase();
- const all=getSales('hist',0)||[],rows=all.filter(h=>!q||`${tableName(h.tableId).toLowerCase()} ${(h.customer||'').toLowerCase()} mesa ${h.tableId}`.includes(q)||String(h.tableId)===q||h.orders.some(o=>o.name.toLowerCase().includes(q))||(h.payments||[]).some(p=>p.method.toLowerCase().includes(q)));
+ const all=getSales('hist',0)||[],rows=all.filter(h=>!q||`${hLabel(h).toLowerCase()} ${(h.customer||'').toLowerCase()} mesa ${h.tableId}`.includes(q)||String(h.tableId)===q||h.orders.some(o=>o.name.toLowerCase().includes(q))||(h.payments||[]).some(p=>p.method.toLowerCase().includes(q)));
  return{title:'Histórico',sub:online()?'Últimas 300 comandas':`${all.length} comanda(s) encerrada(s)`,html:`<div class="card"><div class="section-head"><h2>Comandas encerradas</h2><input id="histSearch" class="search" placeholder="Buscar mesa, produto ou pagamento…" value="${esc(ui.histQ)}" oninput="ui.histQ=this.value;render()"></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Fechamento</th><th>Mesa</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th></th></tr></thead><tbody>${rows.slice(0,200).map(h=>`<tr>
- <td>${dt(h.closedAt)}</td><td>${esc(tableName(h.tableId))}${h.customer?`<div class="meta">${esc(h.customer)}</div>`:''}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
+ <td>${dt(h.closedAt)}</td><td>${esc(hLabel(h))}${h.customer?`<div class="meta">${esc(h.customer)}</div>`:''}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
  <td>${[...new Set((h.payments||[]).map(p=>p.method))].join(' + ')}</td><td class="num"><strong>${money(h.total)}</strong></td>
  <td class="num"><button class="btn sm ghost" onclick="modal={type:'receipt',id:'${h.id}'};render()">Detalhes</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${getSales('hist',0)===null?'Carregando…':all.length?'Nada encontrado.':'Ainda não há mesas encerradas.'}</div>`}</div>`};
 }
@@ -948,9 +982,12 @@ function pageConfig(){
  return{title:'Ajustes',sub:isAdmin()?'':'Somente o administrador pode alterar',html:`<div class="card"><h2>Restaurante</h2>
  <form id="settingsForm" class="form-grid" onsubmit="event.preventDefault();saveSettings()">
  <div class="field full"><label>Nome do restaurante</label><input name="restaurant" value="${esc(st.restaurant)}" ${dis}></div>
- <div class="field"><label>Número de mesas</label><input name="tableCount" type="number" min="1" max="200" value="${state.tables.length}" ${dis}></div>
+ <div class="field"><label>Número de mesas</label><input name="tableCount" type="number" min="1" max="200" value="${realTables().length}" ${dis}></div>
  <div class="field"><label>Taxa de serviço (%)</label><input name="serviceFee" type="number" min="0" max="30" step="0.5" value="${st.serviceFee}" ${dis}></div>
  ${online()?`<label class="check field full"><input type="checkbox" name="customerOrders" ${st.customerOrders!==false?'checked':''} ${dis}> Permitir que clientes façam pedidos pelo celular (link / QR Code da mesa)</label>`:''}
+ ${online()?`<label class="check field"><input type="checkbox" name="delivery" ${st.delivery?'checked':''} ${dis}> Aceitar pedidos para <strong>entrega</strong></label>
+ <label class="check field"><input type="checkbox" name="pickup" ${st.pickup?'checked':''} ${dis}> Aceitar <strong>retirada</strong> no local</label>
+ <div class="field"><label>Taxa de entrega (R$)</label><input name="deliveryFee" type="number" min="0" step="0.5" value="${st.deliveryFee||0}" ${dis}></div>`:''}
  <div class="field"><label>Alerta de mesa demorada (minutos)</label><input name="lateMinutes" type="number" min="10" max="600" value="${st.lateMinutes||90}" ${dis}></div>
  ${online()?'':`<div class="field"><label>PIN do proprietário (opcional)</label><input name="adminPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${st.adminPin?'•••• (definido)':'Sem PIN'}" ${dis}><span class="meta">Deixe em branco para manter. Digite 0 para remover.</span></div>`}
  ${isAdmin()?`<div class="field full"><div class="actions"><button class="btn primary">Salvar ajustes</button></div></div>`:''}</form></div>
@@ -961,13 +998,14 @@ function pageConfig(){
 function saveSettings(){
  if(!isAdmin())return;const f=new FormData($('#settingsForm')),n=parseInt(f.get('tableCount'));
  if(!(n>=1&&n<=200))return toast('Número de mesas inválido','err');
- state.tables.sort((a,b)=>a.id-b.id);
- if(n<state.tables.length){const removed=state.tables.slice(n);if(removed.some(t=>t.status==='busy'))return toast('Há mesa ocupada entre as que seriam removidas','err');state.tables=state.tables.slice(0,n)}
- else{let next=state.tables.reduce((m,t)=>Math.max(m,t.id),0);while(state.tables.length<n)state.tables.push(freshTable(++next))}
+ let reals=realTables().sort((a,b)=>a.id-b.id);const dl=state.tables.filter(isDel);
+ if(n<reals.length){const removed=reals.slice(n);if(removed.some(t=>t.status==='busy'))return toast('Há mesa ocupada entre as que seriam removidas','err');reals=reals.slice(0,n)}
+ else{let next=reals.reduce((m,t)=>Math.max(m,t.id),0);while(reals.length<n)reals.push(freshTable(++next))}
+ state.tables=reals.concat(dl);
  state.settings.restaurant=f.get('restaurant').trim()||'Meu restaurante';
  state.settings.serviceFee=Math.min(30,Math.max(0,Number(f.get('serviceFee'))||0));
  state.settings.lateMinutes=Math.max(10,parseInt(f.get('lateMinutes'))||90);
- if(online())state.settings.customerOrders=f.get('customerOrders')==='on';
+ if(online()){state.settings.customerOrders=f.get('customerOrders')==='on';state.settings.delivery=f.get('delivery')==='on';state.settings.pickup=f.get('pickup')==='on';state.settings.deliveryFee=Math.max(0,r2(Number(f.get('deliveryFee'))||0))}
  const pin=(f.get('adminPin')||'').trim();if(pin==='0')state.settings.adminPin='';else if(pin)state.settings.adminPin=pin;
  save();render();toast('Ajustes salvos');
 }
@@ -987,7 +1025,7 @@ function resetDemo(){askConfirm(online()?'Zerar restaurante':'Restaurar demonstr
 function printHTML(html){$('#print').innerHTML=html;window.print()}
 function printRecord(id){
  const h=findRecord(id);if(!h)return;
- printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">${esc(tableName(h.tableId))} · ${dt(h.closedAt)}</div>${h.customer?`<div class="c">Cliente: ${esc(h.customer)}</div>`:''}<div class="c" style="display:none"></div><hr>
+ printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">${esc(hLabel(h))} · ${dt(h.closedAt)}</div>${h.address?`<div>Entrega: ${esc(h.address)}</div>`:''}${h.customer?`<div class="c">Cliente: ${esc(h.customer)}</div>`:''}<div class="c" style="display:none"></div><hr>
  ${h.orders.filter(o=>o.status!=='cancelled').map(o=>`<div class="l"><span>${o.qty}x ${esc(o.name)}</span><span>${money(o.price*o.qty)}</span></div>${o.note?`<div>  (${esc(o.note)})</div>`:''}`).join('')}<hr>
  <div class="l"><span>Subtotal</span><span>${money(h.subtotal??h.total)}</span></div>${h.service?`<div class="l"><span>Serviço</span><span>${money(h.service)}</span></div>`:''}${h.discount?`<div class="l"><span>Desconto</span><span>-${money(h.discount)}</span></div>`:''}
  <div class="l"><b>TOTAL</b><b>${money(h.total)}</b></div>${(h.payments||[]).map(p=>`<div class="l"><span>${esc(p.method)}</span><span>${money(p.received||p.amount)}</span></div>`).join('')}${h.change?`<div class="l"><span>Troco</span><span>${money(h.change)}</span></div>`:''}
@@ -1020,7 +1058,7 @@ function renderModal(){
  if(!modal)return'';const m=modal;
  if(m.type==='table'){
   const t=T(m.id);if(!t){modal=null;return''}
-  const act=activeOrders(t),q=(m.q||'').toLowerCase(),sub=tableTotal(t),fee=Number(state.settings.serviceFee)||0,svc=r2(sub*fee/100);
+  const act=activeOrders(t),q=(m.q||'').toLowerCase(),sub=tableTotal(t),fee=isDel(t)?0:(Number(state.settings.serviceFee)||0),svc=r2(sub*fee/100);
   const prods=state.products.filter(p=>p.active&&(!m.cat||p.category===m.cat)&&(!q||p.name.toLowerCase().includes(q)));
   return back(`${head(`${esc(tableName(t.id))}${isAdmin()?` <button class="icon-btn" title="Renomear mesa" onclick="renameTable(${t.id})">${icon('note')}</button>`:''}`,t.status==='busy'?`Aberta às ${hm(t.openedAt)} · há <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span>`:'Mesa livre — adicione um item para abrir a comanda')}
   <div class="order-layout"><div>
@@ -1036,15 +1074,18 @@ function renderModal(){
    ${fee?`<div class="total-row muted"><span>Serviço ${fee}% (opcional)</span><span>${money(svc)}</span></div>`:''}
    <div class="total-row grand"><span>Total</span><span>${money(sub+svc)}</span></div>
    ${(t.people||1)>1&&act.length?`<div class="total-row muted"><span>Por pessoa (${t.people})</span><span>${money((sub+svc)/t.people)}</span></div>`:''}</div>
+   ${isDel(t)?`<div class="card del-info"><div class="row between"><strong>${t.dtype==='retirada'?'🏃 Retirada no local':'🛵 Entrega'}</strong><span class="badge ${t.progress?'ok':'busy'}">${esc(t.progress||'Em preparo')}</span></div>
+    ${t.phone?`<div style="margin-top:6px">📞 ${esc(t.phone)} · <a href="${waLink(t.phone,`Olá ${t.customer||''}! Aqui é do ${state.settings.restaurant}.`)}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}${t.address?`<div style="margin-top:4px">📍 ${esc(t.address)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.address)}" target="_blank" rel="noopener">Mapa</a></div>`:''}
+    <div class="actions" style="margin-top:10px">${t.dtype==='retirada'?`<button class="btn sm secondary" onclick="setProgress(${t.id},'Pronto para retirar')">✅ Pronto para retirar</button>`:`<button class="btn sm secondary" onclick="setProgress(${t.id},'Saiu para entrega')">🛵 Saiu para entrega</button>`}</div></div>`:''}
    <div class="field" style="margin-top:12px"><label for="tableCustomer">Nome do cliente <span class="meta">(opcional)</span></label><input id="tableCustomer" class="input" maxlength="60" placeholder="Ex.: João, família Silva…" value="${esc(t.customer||'')}" oninput="customerInput(this.value)"></div>
-   ${online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost sm" style="margin-top:10px" onclick="modal={type:'shareTable',id:${t.id},back:'table'};render()">📱 Enviar cardápio para o cliente pedir</button>`:''}
+   ${!isDel(t)&&online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost sm" style="margin-top:10px" onclick="modal={type:'shareTable',id:${t.id},back:'table'};render()">📱 Enviar cardápio para o cliente pedir</button>`:''}
    ${t.status==='busy'?`<div class="field" style="margin-top:12px"><label for="tableNotes">Anotações da mesa <span class="meta">(salvas automaticamente)</span></label><textarea id="tableNotes" placeholder="Ex.: aniversário, alergia, cliente aguardando…" oninput="noteInput(this.value)">${esc(t.notes)}</textarea></div>
-   <div class="actions" style="margin-top:12px"><button class="btn ghost sm" onclick="modal={type:'transfer',id:${t.id}};render()">${icon('swap')} Transferir</button>${act.length?`<button class="btn ghost sm" onclick="printPreBill(${t.id})">${icon('print')} Pré-conta</button>`:''}${!act.length?`<button class="btn ghost sm" onclick="releaseTable(${t.id})">Liberar mesa</button>`:''}</div>
+   <div class="actions" style="margin-top:12px">${isDel(t)?'':`<button class="btn ghost sm" onclick="modal={type:'transfer',id:${t.id}};render()">${icon('swap')} Transferir</button>`}${act.length?`<button class="btn ghost sm" onclick="printPreBill(${t.id})">${icon('print')} Pré-conta</button>`:''}${!act.length?`<button class="btn ghost sm" onclick="releaseTable(${t.id})">${isDel(t)?'Cancelar pedido':'Liberar mesa'}</button>`:''}</div>
    <button class="btn primary block" style="margin-top:12px;padding:13px" onclick="beginClose(${t.id})" ${!act.length?'disabled':''}>Fechar conta e receber</button>`:''}
   </div></div>${act.length?`<button class="cart-jump" onclick="$('#cartBox').scrollIntoView({behavior:'smooth'})"><span>Ver comanda · ${sum(act,'qty')} item(ns)</span><span>${money(sub)}</span></button>`:''}`,'wide');
  }
  if(m.type==='transfer'){
-  const t=T(m.id),others=state.tables.filter(x=>x.id!==t.id);
+  const t=T(m.id),others=realTables().filter(x=>x.id!==t.id);
   return back(`${head(`Transferir mesa ${t.id}`,'Mova a comanda para uma mesa livre ou junte com uma ocupada',`modal={type:'table',id:${t.id}};render()`)}
   <div class="field"><label>Mesa de destino</label><select id="transferTo" data-autofocus>${others.map(x=>`<option value="${x.id}">${esc(tableName(x.id))} — ${x.status==='busy'?'ocupada (juntar comandas) · '+money(tableTotal(x)):'livre'}</option>`).join('')}</select></div>
   <div class="actions" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost" onclick="modal={type:'table',id:${t.id}};render()">Voltar</button><button class="btn primary" onclick="doTransfer()">Transferir</button></div>`,'sm',`modal={type:'table',id:${t.id}};render()`);
@@ -1073,7 +1114,7 @@ function renderModal(){
  }
  if(m.type==='receipt'){
   const h=findRecord(m.id);if(!h){modal=null;return''}
-  return back(`${head(`Comanda · ${esc(tableName(h.tableId))}${h.customer?' · '+esc(h.customer):''}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
+  return back(`${head(`Comanda · ${esc(hLabel(h))}${h.customer?' · '+esc(h.customer):''}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
   ${h.orders.map(o=>`<div class="total-row ${o.status==='cancelled'?'danger-text':''}"><span>${o.qty}× ${esc(o.name)}${o.note?` <span class="meta">“${esc(o.note)}”</span>`:''}${o.status==='cancelled'?' <span class="badge cancel">cancelado</span>':''}</span><strong style="${o.status==='cancelled'?'text-decoration:line-through':''}">${money(o.price*o.qty)}</strong></div>`).join('')}
   <div class="total-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Subtotal</span><strong>${money(h.subtotal??h.total)}</strong></div>
   ${h.service?`<div class="total-row"><span>Taxa de serviço</span><strong>${money(h.service)}</strong></div>`:''}${h.discount?`<div class="total-row"><span>Desconto</span><strong class="danger-text">− ${money(h.discount)}</strong></div>`:''}
@@ -1110,15 +1151,20 @@ function renderModal(){
  }
  if(m.type==='inbox'){
   return back(`${head('Pedidos dos clientes',inbox.rows.length?'Confira e aceite para lançar na comanda da mesa':'Nenhum pedido aguardando')}
-  ${inbox.rows.map(o=>`<div class="card order-card"><div class="row between"><strong>${esc(tableName(o.table_id))}${o.customer_name?' · 👤 '+esc(o.customer_name):''}</strong><span class="meta">${hm(o.created_at)} · há <span data-since="${o.created_at}">${elapsed(o.created_at)}</span></span></div>
+  ${inbox.rows.map(o=>`<div class="card order-card ${o.kind&&o.kind!=='mesa'?'del':''}"><div class="row between"><strong>${o.kind==='entrega'?'🛵 ENTREGA':o.kind==='retirada'?'🏃 RETIRADA':esc(tableName(o.table_id))}${o.customer_name?' · 👤 '+esc(o.customer_name):''}</strong><span class="meta">${hm(o.created_at)} · há <span data-since="${o.created_at}">${elapsed(o.created_at)}</span></span></div>
    ${o.items.map(i=>`<div class="total-row"><span>${i.qty}× ${esc(i.name)}${i.note?` <span class="note">“${esc(i.note)}”</span>`:''}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}
+   ${Number(o.fee)>0?`<div class="total-row"><span>Taxa de entrega</span><span>${money(o.fee)}</span></div>`:''}
+   ${o.phone?`<div style="margin-top:6px">📞 ${esc(o.phone)} · <a href="${waLink(o.phone)}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}${o.address?`<div style="margin-top:2px">📍 ${esc(o.address)}</div>`:''}
    ${o.note?`<div class="note" style="margin-top:4px">Obs.: ${esc(o.note)}</div>`:''}
    <div class="row between" style="margin-top:10px"><strong>${money(o.total)}</strong><div class="actions"><button class="btn sm danger" onclick="reviewOrder('${o.id}',false)">Recusar</button><button class="btn sm primary" onclick="reviewOrder('${o.id}',true)">✔ Aceitar e lançar</button></div></div></div>`).join('')||'<div class="empty">Quando um cliente pedir pelo celular, o pedido aparece aqui com um aviso sonoro. 🛎️</div>'}`,'wide');
  }
  if(m.type==='qr'){
   return back(`${head('Pedidos pelo celular do cliente','Cada mesa tem seu QR Code. O cliente aponta a câmera, vê o cardápio com fotos e pede.')}
+  ${state.settings.delivery||state.settings.pickup?`<div class="card del-link"><div><strong>🛵 Link para pedir de casa (entrega${state.settings.pickup?' / retirada':''})</strong><div class="meta">Divulgue no WhatsApp, Instagram, Google… O pedido cai aqui no 🛎️.</div></div>
+   <div class="actions"><button class="btn sm ghost" onclick="copyText(menuLink(),'Link de delivery copiado')">Copiar link</button><a class="btn sm primary" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Peça no ${state.settings.restaurant} pelo celular: `)}${encodeURIComponent(menuLink())}">Enviar no WhatsApp</a></div></div>`
+   :isAdmin()?`<div class="banner" style="font-size:13px">Quer receber pedidos de quem está em casa? Ative <strong>entrega</strong> ou <strong>retirada</strong> em <button class="linkish inline" onclick="go('config')">Ajustes</button>.</div>`:''}
   <div class="actions" style="margin-bottom:14px"><button class="btn primary" onclick="printQRs()">🖨️ Imprimir QR Code de todas as mesas</button>${isAdmin()?`<button class="btn ghost sm" onclick="newMenuToken()">Gerar novo link</button>`:''}</div>
-  <div class="qr-grid">${state.tables.map(t=>`<div class="card qr-item"><img src="${qrImg(menuLink(t.id),160)}" alt="QR ${esc(tableName(t.id))}" loading="lazy"><strong>${esc(tableName(t.id))}</strong>
+  <div class="qr-grid">${realTables().map(t=>`<div class="card qr-item"><img src="${qrImg(menuLink(t.id),160)}" alt="QR ${esc(tableName(t.id))}" loading="lazy"><strong>${esc(tableName(t.id))}</strong>
    <div class="actions" style="justify-content:center"><button class="btn sm ghost" onclick="copyText(menuLink(${t.id}),'Link copiado')">Copiar link</button><a class="btn sm secondary" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Faça seu pedido pelo celular: ')}${encodeURIComponent(menuLink(t.id))}">WhatsApp</a></div></div>`).join('')}</div>`,'wide');
  }
  if(m.type==='shareTable'){
