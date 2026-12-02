@@ -114,6 +114,24 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 .toast{background:var(--green);color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 30px #0003;animation:pop .2s;font-weight:550;max-width:340px}.toast.err{background:var(--red)}
 .mobile-nav{display:none}.cart-jump{display:none}
 #print{display:none}
+.pick-img{width:100%;height:74px;object-fit:cover;border-radius:8px;margin-bottom:4px}
+.thumb{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none}.thumb.ph{display:grid;place-items:center;background:var(--mint);color:var(--green2);font-weight:800}
+.photo-box{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.photo-prev{width:96px;height:96px;border-radius:12px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}
+.photo-prev img{width:100%;height:100%;object-fit:cover}.photo-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.inbox-btn{position:relative;border:1px solid var(--line);background:#fff;border-radius:50%;width:38px;height:38px;font-size:17px}
+.inbox-btn.has{background:var(--amber-bg);border-color:#f0d49c;animation:ring 1.2s ease-in-out infinite}.inbox-btn span{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:1px 6px}
+@keyframes ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(0)}}
+.order-banner{background:var(--amber-bg)}.order-card{margin-bottom:12px;border-left:4px solid var(--amber)}.note{font-size:12px;color:#8a5a14;font-style:italic}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.qr-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;text-align:center}.qr-item img{width:140px;height:140px}
+.linkish.inline{display:inline;padding:0;font-size:inherit}
+.cust{min-height:100vh;background:var(--cream);padding-bottom:90px}.cust-head{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:14px 16px calc(14px);padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cust-head h1{margin:0;font-size:19px}.cust-sub{font-size:13px;color:#cfe5dc;margin-top:2px}.cust-sub .linkish{color:#fff}
+.cust-body{max-width:760px;margin:auto;padding:16px}.cust-body h2{margin:6px 0;font-size:18px}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.menu-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;box-shadow:var(--shadow)}.menu-card.off{opacity:.55}
+.menu-card img,.menu-ph{width:110px;min-height:110px;object-fit:cover;flex:none}.menu-ph{display:grid;place-items:center;background:var(--mint);color:var(--green2);font-size:34px;font-weight:800}
+.menu-info{padding:12px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.menu-info .price{color:var(--green2);font-size:16px}
+.cust-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:736px;margin:auto;border:0;border-radius:14px;background:var(--green2);color:#fff;padding:16px 18px;font-weight:800;font-size:16px;display:flex;justify-content:space-between;box-shadow:0 10px 30px #0004;z-index:6}
 .stock-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .stock-item{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:14px}
 .stock-info{display:flex;flex-direction:column;min-width:0}.stock-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -150,6 +168,9 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
  .role-label,.topbar .sub{display:none}.table-card{min-height:150px;padding:14px}
 }
 @media print{
+ #print.print-qr{width:auto;font:14px/1.4 Inter,Arial,sans-serif;display:grid!important;grid-template-columns:1fr 1fr;gap:10mm}
+ #print.print-qr .qr-card{border:1.5px solid #000;border-radius:6mm;padding:6mm;text-align:center;break-inside:avoid}
+ #print.print-qr .qr-card img{width:55mm;height:55mm;display:block;margin:4mm auto}#print.print-qr .qr-t{font-size:20px;font-weight:800}
  body{background:#fff}#app,.toasts{display:none!important}
  #print{display:block;width:72mm;font:12px/1.4 "Courier New",monospace;color:#000}
  #print h3{text-align:center;margin:0 0 4px;font-size:14px}#print .c{text-align:center}
@@ -207,7 +228,8 @@ function demo(){
  return{v:2,demo:true,settings:{restaurant:'Mesa Certa — Demonstração',serviceFee:10,adminPin:'',lateMinutes:90},products,
   tables:Array.from({length:12},(_,i)=>freshTable(i+1)),history:[],cash:null,cashHistory:[],stockLog:[],role:'admin'};
 }
-function freshTable(id){return{id,status:'free',notes:'',openedAt:null,people:1,orders:[]}}
+function freshTable(id){return{id,status:'free',notes:'',customer:'',openedAt:null,people:1,orders:[]}}
+const tableName=id=>(state.settings.tableNames||{})[id]||`Mesa ${pad(id)}`;
 function migrateV1(o){
  const s=demo();s.demo=!!o.demo;s.role=o.role||'admin';
  if(o.settings?.restaurant)s.settings.restaurant=o.settings.restaurant;
@@ -260,9 +282,9 @@ function refreshSession(){
  return refreshing;
 }
 async function loadAccount(){
- const rows=await api(`/rest/v1/profiles?id=eq.${session.user.id}&select=id,email,name,role,restaurant_id,restaurants(name,team_code)`);
+ const rows=await api(`/rest/v1/profiles?id=eq.${session.user.id}&select=id,email,name,role,restaurant_id,restaurants(name,team_code,menu_token)`);
  if(!rows?.length){me=null;return false}
- const p=rows[0];me={...p,restaurant_name:p.restaurants?.name||'',team_code:p.restaurants?.team_code||''};
+ const p=rows[0];me={...p,restaurant_name:p.restaurants?.name||'',team_code:p.restaurants?.team_code||'',menu_token:p.restaurants?.menu_token||''};
  await pullState();return true;
 }
 async function fetchRemote(){const r=await api(`/rest/v1/restaurant_state?restaurant_id=eq.${me.restaurant_id}&select=data,version`);return{data:r?.[0]?.data||{},version:Number(r?.[0]?.version||0)}}
@@ -362,6 +384,119 @@ function getSales(key,since){
 }
 const findRecord=id=>state.history.find(x=>x.id===id)||Object.values(salesCache).flatMap(c=>c.rows||[]).find(x=>x.id===id)||outbox().map(o=>o.data).find(x=>x.id===id);
 
+/* ================= cardápio do cliente (link / QR da mesa) ================= */
+const QP=new URLSearchParams(location.search);
+const custMode=!!QP.get('pedido');
+const cust={token:(QP.get('pedido')||'').toLowerCase(),table:parseInt(QP.get('mesa'))||null,menu:null,error:'',cat:'',q:'',cart:{},notes:{},name:'',note:'',sending:false,view:'menu',orders:[]};
+const CUST_KEY=()=>'mesa-certa-cliente-'+cust.token;
+function custLoad(){try{const d=JSON.parse(localStorage.getItem(CUST_KEY()))||{};cust.name=d.name||'';cust.orders=(d.orders||[]).filter(o=>Date.now()-o.at<6*3600e3)}catch{}}
+function custSave(){try{localStorage.setItem(CUST_KEY(),JSON.stringify({name:cust.name,orders:cust.orders}))}catch{}}
+async function anonRpc(fn,body){
+ const r=await fetch(`${API}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:CFG.anonKey,'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{throw new Error('Sem conexão com a internet')});
+ const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(ptErr(d?.message||'Erro '+r.status));return d;
+}
+async function custBoot(){
+ custLoad();
+ try{cust.menu=await anonRpc('public_menu',{p_token:cust.token});document.title=cust.menu.restaurant+' — Cardápio'}catch(e){cust.error=e.message}
+ booting=false;render();custPoll();setInterval(custPoll,6000);
+}
+async function custPoll(){
+ const pend=cust.orders.filter(o=>o.status==='pending');if(!pend.length)return;
+ try{const r=await anonRpc('order_status',{p_token:cust.token,p_ids:pend.map(o=>o.id)});let ch=false;
+  r.forEach(x=>{const o=cust.orders.find(y=>y.id===x.id);if(o&&o.status!==x.status){o.status=x.status;ch=true;if(x.status==='accepted'){toast('Pedido confirmado! ✅');navigator.vibrate?.(200)}if(x.status==='rejected')toast('Um pedido foi recusado. Chame o garçom.','err')}});
+  if(ch){custSave();render()}}catch{}
+}
+const custTableName=id=>{const t=cust.menu?.tables?.find(x=>x.id===id);return t?.name||`Mesa ${pad(id)}`};
+const custItems=()=>Object.entries(cust.cart).filter(([,q])=>q>0).map(([id,q])=>({p:cust.menu.products.find(x=>x.id===id),q,id})).filter(x=>x.p);
+const custTotal=()=>r2(sum(custItems().map(x=>x.p.price*x.q)));
+function custAdd(id,d){const q=Math.max(0,Math.min(50,(cust.cart[id]||0)+d));if(q)cust.cart[id]=q;else delete cust.cart[id];render()}
+async function custSend(){
+ const name=($('#custName')?.value||'').trim();cust.name=name;cust.note=($('#custNote')?.value||'').trim();
+ if(!cust.table)return toast('Escolha a sua mesa','err');
+ if(!name)return toast('Informe seu nome','err');
+ const items=custItems().map(x=>({id:x.id,qty:x.q,note:cust.notes[x.id]||''}));if(!items.length)return toast('Seu pedido está vazio','err');
+ cust.sending=true;render();
+ try{const r=await anonRpc('place_order',{p_token:cust.token,p_table:cust.table,p_name:name,p_items:items,p_note:cust.note});
+  cust.orders.unshift({id:r.id,at:Date.now(),total:r.total,status:'pending',items:custItems().map(x=>`${x.q}× ${x.p.name}`)});
+  cust.cart={};cust.notes={};cust.note='';cust.view='status';custSave();toast('Pedido enviado! Aguarde a confirmação.');
+ }catch(e){toast(e.message,'err')}
+ cust.sending=false;render();
+}
+function custRender(){
+ if(!configured()||cust.error||!cust.menu)return `<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Cardápio</h1><p class="brandline" style="margin:10px 0 0">${cust.error?esc(cust.error):'Carregando…'}</p></div></div>`;
+ const M=cust.menu,count=sum(Object.values(cust.cart)),cats=[...new Set(M.products.map(p=>p.category||'Outros'))];
+ if(!M.enabled)return `<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>${esc(M.restaurant)}</h1><p class="brandline">Os pedidos pelo celular estão desativados no momento. Chame o garçom. 🙂</p></div></div>`;
+ const headHtml=`<header class="cust-head"><div><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${cust.table?`📍 ${esc(custTableName(cust.table))} · <button class="linkish inline" onclick="cust.table=null;render()">trocar</button>`:'Escolha sua mesa'}</div></div>
+  ${cust.orders.length?`<button class="btn sm ${cust.view==='status'?'primary':'secondary'}" onclick="cust.view=cust.view==='status'?'menu':'status';render()">Meus pedidos${cust.orders.some(o=>o.status==='pending')?' ⏳':''}</button>`:''}</header>`;
+ if(!cust.table)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Em qual mesa você está?</h2><div class="grid tables" style="margin-top:12px">${M.tables.map(t=>`<button class="card table-card" style="min-height:80px" onclick="cust.table=${t.id};render()"><h3>${esc(t.name||'Mesa '+pad(t.id))}</h3></button>`).join('')}</div></div></div>`;
+ if(cust.view==='status')return `<div class="cust">${headHtml}<div class="cust-body"><h2>Meus pedidos</h2>${cust.orders.map(o=>`<div class="card" style="margin-top:10px"><div class="row between"><strong>${new Date(o.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</strong>
+  <span class="badge ${o.status==='accepted'?'ok':o.status==='rejected'?'cancel':'busy'}">${o.status==='accepted'?'✅ Confirmado':o.status==='rejected'?'Recusado':'⏳ Aguardando o garçom'}</span></div>
+  <div class="meta" style="margin-top:6px">${o.items.map(esc).join('<br>')}</div><div style="margin-top:6px;font-weight:700">${money(o.total)}</div></div>`).join('')}
+  <button class="btn primary block" style="margin-top:16px" onclick="cust.view='menu';render()">Pedir mais</button></div></div>`;
+ if(cust.view==='cart'){const it=custItems();return `<div class="cust">${headHtml}<div class="cust-body"><div class="row between"><h2>Seu pedido</h2><button class="btn sm ghost" onclick="cust.view='menu';render()">← Cardápio</button></div>
+  ${it.length?it.map(x=>`<div class="cart-row"><div><strong>${esc(x.p.name)}</strong><div class="meta">${money(x.p.price)} un.</div>
+   <input class="input" style="margin-top:6px;padding:6px 10px;font-size:13px" maxlength="120" placeholder="Observação (ex.: sem cebola)" value="${esc(cust.notes[x.id]||'')}" oninput="cust.notes['${x.id}']=this.value"></div>
+   <div class="qty"><button onclick="custAdd('${x.id}',-1)">−</button><b>${x.q}</b><button onclick="custAdd('${x.id}',1)">+</button></div><strong>${money(x.p.price*x.q)}</strong></div>`).join(''):'<div class="empty">Nenhum item ainda.</div>'}
+  <div class="total-row grand"><span>Total</span><span>${money(custTotal())}</span></div>
+  <div class="field" style="margin-top:12px"><label for="custName">Seu nome</label><input id="custName" class="input" maxlength="60" value="${esc(cust.name)}" placeholder="Para o garçom saber de quem é" oninput="cust.name=this.value"></div>
+  <div class="field" style="margin-top:10px"><label for="custNote">Observação geral (opcional)</label><input id="custNote" class="input" maxlength="300" value="${esc(cust.note)}" oninput="cust.note=this.value"></div>
+  <button class="btn primary block" style="margin-top:16px;padding:14px" onclick="custSend()" ${!it.length||cust.sending?'disabled':''}>${cust.sending?'Enviando…':`Enviar pedido · ${money(custTotal())}`}</button>
+  <p class="meta" style="text-align:center">O garçom confirma o pedido e ele entra na conta da sua mesa.</p></div></div>`}
+ const q=cust.q.toLowerCase(),list=M.products.filter(p=>(!cust.cat||(p.category||'Outros')===cust.cat)&&(!q||p.name.toLowerCase().includes(q)));
+ return `<div class="cust">${headHtml}<div class="cust-body">
+  <input id="custSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(cust.q)}" oninput="cust.q=this.value;render()" autocomplete="off">
+  <div class="chips" style="margin:10px 0 14px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px"><button class="chip ${!cust.cat?'on':''}" onclick="cust.cat='';render()">Tudo</button>${cats.map((c,i)=>`<button class="chip ${cust.cat===c?'on':''}" onclick="cust.cat=[...new Set(cust.menu.products.map(p=>p.category||'Outros'))][${i}];render()">${esc(c)}</button>`).join('')}</div>
+  <div class="menu-grid">${list.map(p=>{const q=cust.cart[p.id]||0;return `<div class="menu-card ${p.available?'':'off'}">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<div class="menu-ph">${esc((p.name||'?')[0])}</div>`}
+   <div class="menu-info"><strong>${esc(p.name)}</strong>${p.description?`<span class="meta">${esc(p.description)}</span>`:''}<div class="row between" style="margin-top:auto;padding-top:8px"><b class="price">${money(p.price)}</b>
+   ${!p.available?'<span class="badge cancel">Esgotado</span>':q?`<div class="qty"><button onclick="custAdd('${p.id}',-1)">−</button><b>${q}</b><button onclick="custAdd('${p.id}',1)">+</button></div>`:`<button class="btn sm primary" onclick="custAdd('${p.id}',1)">Adicionar</button>`}</div></div></div>`}).join('')||'<div class="empty">Nada encontrado.</div>'}</div></div>
+  ${count?`<button class="cust-bar" onclick="cust.view='cart';render();scrollTo(0,0)"><span>Ver pedido · ${count} item(ns)</span><span>${money(custTotal())}</span></button>`:''}</div>`;
+}
+
+/* ================= pedidos recebidos (garçom / proprietário) ================= */
+const inbox={rows:[],seen:new Set(),first:true};
+async function pollOrders(){
+ if(!online()||!me||document.hidden||state.settings.customerOrders===false)return;
+ try{
+  const rows=await api(`/rest/v1/customer_orders?status=eq.pending&select=id,table_id,customer_name,note,items,total,created_at&order=created_at`);
+  const fresh=rows.filter(r=>!inbox.seen.has(r.id));rows.forEach(r=>inbox.seen.add(r.id));
+  const changed=rows.length!==inbox.rows.length||fresh.length;inbox.rows=rows;
+  if(fresh.length&&!inbox.first){beep();navigator.vibrate?.([200,100,200]);toast(`🛎️ Novo pedido: ${tableName(fresh[0].table_id)}${fresh[0].customer_name?' · '+fresh[0].customer_name:''}`)}
+  inbox.first=false;document.title=(rows.length?`(${rows.length}) `:'')+'Mesa Certa';
+  if(changed){if(modal?.type==='inbox'||!modal&&!dialog)render();else{const b=$('#inboxBtn');if(b)b.outerHTML=inboxBtn()}}
+ }catch{}
+}
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.15);o.start(c.currentTime+t);o.stop(c.currentTime+t+.16)})}catch{}}
+const inboxBtn=()=>online()&&state.settings.customerOrders!==false?`<button id="inboxBtn" class="inbox-btn ${inbox.rows.length?'has':''}" onclick="modal={type:'inbox'};render()" title="Pedidos dos clientes">🛎️${inbox.rows.length?`<span>${inbox.rows.length}</span>`:''}</button>`:'';
+async function reviewOrder(id,accept){
+ const o=inbox.rows.find(x=>x.id===id);if(!o)return;
+ try{
+  const ok=await api('/rest/v1/rpc/review_order',{method:'POST',body:{p_id:id,p_status:accept?'accepted':'rejected'}});
+  inbox.rows=inbox.rows.filter(x=>x.id!==id);
+  if(!ok){toast('Esse pedido já foi atendido por outra pessoa');render();return}
+  if(accept){
+   const t=T(o.table_id);if(!t){toast('Mesa não existe mais','err');render();return}
+   if(t.status==='free'){t.status='busy';t.openedAt=now();t.people=t.people||1}
+   if(!t.customer&&o.customer_name)t.customer=o.customer_name;
+   if(o.note)t.notes=[t.notes,`Cliente: ${o.note}`].filter(Boolean).join(' | ');
+   o.items.forEach(it=>{const p=P(it.id);
+    t.orders.push({id:uid(),productId:it.id,name:it.name,price:Number(it.price),qty:it.qty,status:'active',note:it.note||'',createdAt:now(),by:`Cliente${o.customer_name?' '+o.customer_name:''} · aceito por ${roleName()}`});
+    if(p&&p.track){const d=Math.min(it.qty,Math.max(0,p.stock));p.stock-=d;logStock(p,-d,`Pedido do cliente · ${tableName(t.id)}`)}});
+   save();toast(`Pedido lançado em ${tableName(t.id)}`);
+  }else toast('Pedido recusado');
+  render();
+ }catch(e){toast(e.message,'err')}
+}
+const menuLink=id=>`${location.origin}${location.pathname}?pedido=${me.menu_token}${id?`&mesa=${id}`:''}`;
+const qrImg=(url,size=220)=>`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(url)}`;
+async function printQRs(){
+ const name=state.settings.restaurant,box=$('#print');
+ box.className='print-qr';box.innerHTML=state.tables.map(t=>`<div class="qr-card"><h3>${esc(name)}</h3><div class="qr-t">${esc(tableName(t.id))}</div><img src="${qrImg(menuLink(t.id),400)}" alt=""><div>Aponte a câmera do celular<br>para ver o cardápio e pedir</div></div>`).join('');
+ toast('Preparando os QR Codes…');
+ await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
+ window.print();setTimeout(()=>{box.className=''},1500);
+}
+async function newMenuToken(){askConfirm('Novo link do cardápio','Os QR Codes e links atuais param de funcionar. Você vai precisar imprimir os QR Codes de novo.','Gerar novo',async()=>{try{me.menu_token=await api('/rest/v1/rpc/regenerate_menu_token',{method:'POST',body:{}});render();toast('Novo link gerado')}catch(e){toast(e.message,'err')}})}
+
 /* ================= login / cadastro ================= */
 function inviteCode(){try{return(new URLSearchParams(location.search).get('codigo')||'').toUpperCase()}catch{return''}}
 function authScreen(){
@@ -435,7 +570,7 @@ async function forgotPassword(){
  const email=$('#authForm [name=email]').value.trim();if(!email)return toast('Digite seu e-mail no campo acima','err');
  try{await api('/auth/v1/recover',{method:'POST',auth:false,body:{email}});toast('Se o e-mail existir, enviamos um link para criar nova senha')}catch(e){toast(e.message,'err')}
 }
-function afterLogin(){mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
+function afterLogin(){setTimeout(pollOrders,500);mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
 function logout(expired){team={rows:null,loading:false,at:0};Object.keys(salesCache).forEach(k=>delete salesCache[k]);
  if(session&&!expired)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token}}).catch(()=>{});
  session=null;me=null;state=demo();sync.base=null;sync.dirty=false;localStorage.removeItem(SESSION_KEY);
@@ -443,6 +578,7 @@ function logout(expired){team={rows:null,loading:false,at:0};Object.keys(salesCa
 }
 function startLocal(){mode='local';localStorage.setItem(MODE_KEY,'local');state=load();render()}
 async function boot(){
+ if(custMode){if(configured())return custBoot();booting=false;return render()}
  if(configured()){
   try{session=JSON.parse(localStorage.getItem(SESSION_KEY))}catch{}
   const hp=new URLSearchParams(location.hash.slice(1));
@@ -459,7 +595,7 @@ async function boot(){
  }else if(localStorage.getItem(MODE_KEY)==='local'){mode='local';state=load()}
  booting=false;render();
 }
-setInterval(poll,3000);setInterval(()=>{if(online()){flushOutbox();if(sync.dirty&&!sync.pushing)push()}},10000);
+setInterval(poll,3000);setInterval(()=>{if(!custMode)pollOrders()},4000);setInterval(()=>{if(online()){flushOutbox();if(sync.dirty&&!sync.pushing)push()}},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 window.addEventListener('online',()=>{if(online()){push();flushOutbox()}});
 window.addEventListener('beforeunload',e=>{if(online()&&(sync.dirty||sync.pushing)){e.preventDefault();e.returnValue=''}});
@@ -533,7 +669,7 @@ function layout(content,title,sub){
  <nav class="nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}${badge(k)}</button>`).join('')}</nav>
  <div class="sidebar-foot"><span class="cash-pill ${cashOpen()?'on':'off'}">Caixa ${cashOpen()?'aberto':'fechado'}</span><div style="margin-top:10px">${online()?`${esc(me.name||me.email)}<br>${roleLabel()}`:'Dados salvos neste navegador'}</div></div></aside>
  <main class="main"><header class="topbar"><div style="min-width:0"><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>
- <div class="top-right">${installBtn('btn sm secondary hide-sm')}${online()?`<span id="syncPill" class="sync-pill ${sync.status}">${{ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[sync.status]}</span>`:''}<span class="cash-pill ${cashOpen()?'on':'off'}" style="cursor:pointer" onclick="${isAdmin()?"go('caixa')":''}">${cashOpen()?'Caixa aberto':'Caixa fechado'}</span>
+ <div class="top-right">${inboxBtn()}${installBtn('btn sm secondary hide-sm')}${online()?`<span id="syncPill" class="sync-pill ${sync.status}">${{ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[sync.status]}</span>`:''}<span class="cash-pill ${cashOpen()?'on':'off'}" style="cursor:pointer" onclick="${isAdmin()?"go('caixa')":''}">${cashOpen()?'Caixa aberto':'Caixa fechado'}</span>
  ${online()?`<button class="user-btn" onclick="modal={type:'profile'};render()" title="Minha conta"><span class="avatar">${esc((me.name||me.email||'?').trim()[0].toUpperCase())}</span><span class="role-label"><strong>${esc((me.name||me.email).split(' ')[0])}</strong><small>${roleLabel()}</small></span></button>`
  :`<div class="role"><select aria-label="Perfil" onchange="setRole(this.value)"><option value="admin" ${isAdmin()?'selected':''}>Proprietário</option><option value="waiter" ${!isAdmin()?'selected':''}>Garçom</option></select></div>`}</div></header>
  <div class="content">${state.demo?`<div class="banner"><span><strong>Cardápio de exemplo:</strong> ${isAdmin()?'edite ou apague os produtos em Cardápio e ajuste as mesas em Ajustes.':'o proprietário ainda está configurando o cardápio.'}</span>${isAdmin()?`<button class="btn sm ghost" onclick="state.demo=false;save();render()">Ocultar aviso</button>`:''}</div>`:''}${content}</div></main>
@@ -548,6 +684,9 @@ function checkPin(){const v=$('#pinInput').value;if(v===state.settings.adminPin)
 
 let lastModalKey='',lastDialog=false;
 function render(){
+ if(custMode){const a=document.activeElement,fid=a&&a.id;let ss=null;try{ss=a.selectionStart}catch{}
+  $('#app').innerHTML=booting?'<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Cardápio</h1><p class="brandline" style="margin:8px 0 0">Carregando…</p></div></div>':custRender();
+  if(fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{if(ss!=null)e.setSelectionRange(ss,ss)}catch{}}}return}
  if(booting){$('#app').innerHTML='<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Mesa Certa</h1><p class="brandline" style="margin:8px 0 0">Carregando…</p></div></div>';return}
  if(!mode||(mode==='online'&&!me)){const a=document.activeElement,fid=a&&a.id;$('#app').innerHTML=authScreen()+renderDialog();const f=fid&&document.getElementById(fid);if(f)f.focus();return}
  if(sync.pendingRender&&!dialog&&!(modal&&FORM_MODALS.includes(modal.type)))sync.pendingRender=false;
@@ -580,12 +719,13 @@ function pageTables(){
   <div class="card stat"><span>Ticket médio</span><strong>${money(closes?sales/closes:0)}</strong></div>`:''}
   <div class="card stat" style="cursor:pointer" onclick="ui.stockFilter='low';go('estoque')"><span>Estoque baixo</span><strong class="${lowStock().length?'danger-text':''}">${lowStock().length} item(ns)</strong></div>
  </div>
+ ${inbox.rows.length?`<div class="banner order-banner"><span>🛎️ <strong>${inbox.rows.length} pedido(s) de cliente</strong> aguardando confirmação</span><button class="btn sm primary" onclick="modal={type:'inbox'};render()">Ver pedidos</button></div>`:''}
  <div class="section-head"><div class="chips">${[['all','Todas'],['free','Livres'],['busy','Ocupadas']].map(([k,l])=>`<button class="chip ${ui.tableFilter===k?'on':''}" onclick="ui.tableFilter='${k}';render()">${l}</button>`).join('')}</div>
- ${isAdmin()?`<button class="btn secondary" onclick="addTable()">+ Mesa</button>`:''}</div>
+ <div class="actions">${online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost" onclick="modal={type:'qr'};render()">📱 QR Code / link do cliente</button>`:''}${isAdmin()?`<button class="btn secondary" onclick="addTable()">+ Mesa</button>`:''}</div></div>
  ${list.length?`<div class="grid tables">${list.map(t=>{const b=t.status==='busy',isLate=b&&mins(t.openedAt)>=late,n=sum(activeOrders(t),'qty');
   return `<button class="card table-card ${b?'busy':''} ${isLate?'late':''}" onclick="openTable(${t.id})">
-  <div class="row between" style="width:100%"><h3>Mesa ${pad(t.id)}</h3><span class="badge ${isLate?'late':b?'busy':'free'}">${b?(isLate?'Demorada':'Ocupada'):'Livre'}</span></div>
-  ${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
+  <div class="row between" style="width:100%"><h3>${esc(tableName(t.id))}</h3><span class="badge ${isLate?'late':b?'busy':'free'}">${b?(isLate?'Demorada':'Ocupada'):'Livre'}</span></div>
+  ${b&&t.customer?`<div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer)}</div>`:''}${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
   :`<div class="meta" style="margin-top:auto">Toque para abrir</div>`}</button>`}).join('')}</div>`:`<div class="card empty">Nenhuma mesa neste filtro.</div>`}`};
 }
 function addTable(){if(!isAdmin())return;const next=state.tables.reduce((m,t)=>Math.max(m,t.id),0)+1;state.tables.push(freshTable(next));save();render();toast(`Mesa ${next} adicionada`)}
@@ -614,6 +754,8 @@ function cancelItem(oid){
  },true);
 }
 function editItemNote(oid){const t=T(modal.id),o=t.orders.find(x=>x.id===oid);askInput('Observação do item',`${o.qty}× ${o.name}`,o.note,'Ex.: sem cebola, ponto da carne…',v=>{o.note=v.trim();save();render()})}
+let custTimer;function customerInput(v){const t=T(modal.id);t.customer=v.slice(0,60);clearTimeout(custTimer);custTimer=setTimeout(save,400)}
+function renameTable(id){askInput('Nome da mesa','Ex.: Varanda 1, Balcão, Mesa 12. Deixe em branco para o nome padrão.',(state.settings.tableNames||{})[id]||'',`Mesa ${pad(id)}`,v=>{state.settings.tableNames={...(state.settings.tableNames||{})};v=v.trim().slice(0,30);if(v)state.settings.tableNames[id]=v;else delete state.settings.tableNames[id];save();render()})}
 let notesTimer;function noteInput(v){const t=T(modal.id);t.notes=v;clearTimeout(notesTimer);notesTimer=setTimeout(save,300)}
 function setPeople(d){const t=T(modal.id);t.people=Math.max(1,(t.people||1)+d);save();render()}
 function releaseTable(id){const t=T(id);askConfirm('Liberar mesa',`Liberar a mesa ${t.id} sem cobrança? Não há itens ativos.`,'Liberar',()=>{Object.assign(t,freshTable(t.id));modal=null;save();render();toast(`Mesa ${t.id} liberada`)})}
@@ -645,11 +787,11 @@ function addPay(method,raw){
 function finishPayment(){
  const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
  if(b.remaining>0.004)return toast('Ainda falta receber '+money(b.remaining),'err');
- const rec={id:uid(),tableId:t.id,openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
+ const rec={id:uid(),tableId:t.id,customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
   subtotal:b.sub,service:b.service,discount:b.discount,total:b.total,payments:pay.entries.length?clone(pay.entries):[{method:'Cortesia',amount:0,received:0,change:0}],change:b.change,cashId:state.cash.id,by:roleName()};
  state.history.unshift(rec);if(online())state.history=state.history.slice(0,40);queueSale(rec);
  rec.payments.forEach(e=>state.cash.payments.push({id:uid(),historyId:rec.id,amount:e.amount,method:e.method,at:rec.closedAt}));
- Object.assign(t,freshTable(t.id));save();modal={type:'receipt',id:rec.id};render();toast(`Mesa ${rec.tableId} encerrada`);
+ Object.assign(t,freshTable(t.id));save();modal={type:'receipt',id:rec.id};render();toast(`${tableName(rec.tableId)} encerrada`);
 }
 
 /* ================= cardápio ================= */
@@ -659,17 +801,34 @@ function pageCatalog(){
  <div class="section-head"><div class="chips"><button class="chip ${!ui.catCat?'on':''}" onclick="ui.catCat='';render()">Todas</button>${categories().map((c,i)=>`<button class="chip ${ui.catCat===c?'on':''}" onclick="ui.catCat=categories()[${i}];render()">${esc(c)}</button>`).join('')}</div>
  <div class="actions"><input id="catSearch" class="search" placeholder="Buscar produto…" value="${esc(ui.catQ)}" oninput="ui.catQ=this.value;render()">${isAdmin()?`<button class="btn primary" onclick="modal={type:'product'};render()">+ Novo produto</button>`:''}</div></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th class="num">Estoque</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr>
- <td><strong>${esc(p.name)}</strong></td><td>${esc(p.category)}</td><td class="num">${money(p.price)}</td><td class="num">${p.track?p.stock:'<span class="meta">não controla</span>'}</td>
+ <td><div class="row">${p.photo?`<img class="thumb" src="${esc(p.photo)}" alt="" loading="lazy">`:`<span class="thumb ph">${esc((p.name||'?')[0])}</span>`}<strong>${esc(p.name)}</strong></div></td><td>${esc(p.category)}</td><td class="num">${money(p.price)}</td><td class="num">${p.track?p.stock:'<span class="meta">não controla</span>'}</td>
  <td><span class="badge ${p.active?'ok':'gray'}">${p.active?'Ativo':'Inativo'}</span></td>
  <td class="num">${isAdmin()?`<button class="btn sm ghost" onclick="modal={type:'product',id:'${p.id}'};render()">Editar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Nenhum produto encontrado.</div>`}</div>`};
 }
 function saveProduct(){
  if(!isAdmin())return;const f=new FormData($('#productForm')),id=f.get('id');
- const data={name:f.get('name').trim(),category:f.get('category').trim()||'Outros',price:r2(parseMoney(f.get('price'))),track:f.get('track')==='on',stock:Math.max(0,parseInt(f.get('stock'))||0),min:Math.max(0,parseInt(f.get('min'))||0),active:f.get('active')==='on'};
+ if(modal.uploading)return toast('Aguarde a foto terminar de enviar','err');
+ const data={photo:modal.photo||'',description:(f.get('description')||'').trim(),name:f.get('name').trim(),category:f.get('category').trim()||'Outros',price:r2(parseMoney(f.get('price'))),track:f.get('track')==='on',stock:Math.max(0,parseInt(f.get('stock'))||0),min:Math.max(0,parseInt(f.get('min'))||0),active:f.get('active')==='on'};
  if(!data.name)return toast('Informe o nome do produto','err');if(!(data.price>=0))return toast('Preço inválido','err');
  if(id){const p=P(id);if(p.track&&data.track&&data.stock!==p.stock)logStock(p,data.stock-p.stock,'Edição do produto');Object.assign(p,data)}
- else{const p={id:uid(),...data};state.products.push(p);if(p.track&&p.stock)logStock(p,p.stock,'Cadastro')}
+ else{const p={id:modal.newId||uid(),...data};state.products.push(p);if(p.track&&p.stock)logStock(p,p.stock,'Cadastro')}
  save();modal=null;render();toast('Produto salvo');
+}
+function setPhotoPreview(url,msg){const b=$('#photoPrev');if(b)b.innerHTML=url?`<img src="${esc(url)}" alt="">`:'<span>Sem foto</span>';const d=$('#photoDel');if(d)d.style.display=url?'':'none';if(msg!=null&&$('#photoMsg'))$('#photoMsg').textContent=msg}
+function shrinkImage(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res({blob:b,dataUrl:c.toDataURL('image/jpeg',q)}):rej(new Error('Imagem inválida')),'image/jpeg',q)};img.onerror=()=>rej(new Error('Não foi possível ler a imagem'));img.src=u})}
+async function pickPhoto(file){
+ if(!file)return;if(!/^image\//.test(file.type))return toast('Escolha uma imagem','err');
+ const m=modal;
+ try{
+  if(!online()){const r=await shrinkImage(file,360,.72);m.photo=r.dataUrl;setPhotoPreview(m.photo,'Foto pronta. Salve o produto.');return}
+  const r=await shrinkImage(file,900,.82);setPhotoPreview(r.dataUrl,'Enviando foto…');m.uploading=true;
+  if(session.expires_at-60000<Date.now())await refreshSession();
+  const path=`${me.restaurant_id}/${m.newId}-${Date.now().toString(36)}.jpg`;
+  const res=await fetch(`${API}/storage/v1/object/product-photos/${path}`,{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'31536000'},body:r.blob});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.message||e.error||'Falha ao enviar a foto')}
+  m.photo=`${API}/storage/v1/object/public/product-photos/${path}`;setPhotoPreview(m.photo,'Foto enviada. Salve o produto.');
+ }catch(e){toast(ptErr(e.message),'err');setPhotoPreview(m.photo,'')}
+ finally{m.uploading=false}
 }
 function deleteProduct(id){
  const p=P(id),used=state.tables.some(t=>t.orders.some(o=>o.productId===id&&o.status==='active'));
@@ -775,10 +934,10 @@ function pageReports(){
 /* ================= histórico ================= */
 function pageHistory(){
  const q=ui.histQ.trim().toLowerCase();
- const all=getSales('hist',0)||[],rows=all.filter(h=>!q||`mesa ${h.tableId}`.includes(q)||String(h.tableId)===q||h.orders.some(o=>o.name.toLowerCase().includes(q))||(h.payments||[]).some(p=>p.method.toLowerCase().includes(q)));
+ const all=getSales('hist',0)||[],rows=all.filter(h=>!q||`${tableName(h.tableId).toLowerCase()} ${(h.customer||'').toLowerCase()} mesa ${h.tableId}`.includes(q)||String(h.tableId)===q||h.orders.some(o=>o.name.toLowerCase().includes(q))||(h.payments||[]).some(p=>p.method.toLowerCase().includes(q)));
  return{title:'Histórico',sub:online()?'Últimas 300 comandas':`${all.length} comanda(s) encerrada(s)`,html:`<div class="card"><div class="section-head"><h2>Comandas encerradas</h2><input id="histSearch" class="search" placeholder="Buscar mesa, produto ou pagamento…" value="${esc(ui.histQ)}" oninput="ui.histQ=this.value;render()"></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Fechamento</th><th>Mesa</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th></th></tr></thead><tbody>${rows.slice(0,200).map(h=>`<tr>
- <td>${dt(h.closedAt)}</td><td>Mesa ${h.tableId}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
+ <td>${dt(h.closedAt)}</td><td>${esc(tableName(h.tableId))}${h.customer?`<div class="meta">${esc(h.customer)}</div>`:''}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
  <td>${[...new Set((h.payments||[]).map(p=>p.method))].join(' + ')}</td><td class="num"><strong>${money(h.total)}</strong></td>
  <td class="num"><button class="btn sm ghost" onclick="modal={type:'receipt',id:'${h.id}'};render()">Detalhes</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${getSales('hist',0)===null?'Carregando…':all.length?'Nada encontrado.':'Ainda não há mesas encerradas.'}</div>`}</div>`};
 }
@@ -791,6 +950,7 @@ function pageConfig(){
  <div class="field full"><label>Nome do restaurante</label><input name="restaurant" value="${esc(st.restaurant)}" ${dis}></div>
  <div class="field"><label>Número de mesas</label><input name="tableCount" type="number" min="1" max="200" value="${state.tables.length}" ${dis}></div>
  <div class="field"><label>Taxa de serviço (%)</label><input name="serviceFee" type="number" min="0" max="30" step="0.5" value="${st.serviceFee}" ${dis}></div>
+ ${online()?`<label class="check field full"><input type="checkbox" name="customerOrders" ${st.customerOrders!==false?'checked':''} ${dis}> Permitir que clientes façam pedidos pelo celular (link / QR Code da mesa)</label>`:''}
  <div class="field"><label>Alerta de mesa demorada (minutos)</label><input name="lateMinutes" type="number" min="10" max="600" value="${st.lateMinutes||90}" ${dis}></div>
  ${online()?'':`<div class="field"><label>PIN do proprietário (opcional)</label><input name="adminPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="${st.adminPin?'•••• (definido)':'Sem PIN'}" ${dis}><span class="meta">Deixe em branco para manter. Digite 0 para remover.</span></div>`}
  ${isAdmin()?`<div class="field full"><div class="actions"><button class="btn primary">Salvar ajustes</button></div></div>`:''}</form></div>
@@ -807,6 +967,7 @@ function saveSettings(){
  state.settings.restaurant=f.get('restaurant').trim()||'Meu restaurante';
  state.settings.serviceFee=Math.min(30,Math.max(0,Number(f.get('serviceFee'))||0));
  state.settings.lateMinutes=Math.max(10,parseInt(f.get('lateMinutes'))||90);
+ if(online())state.settings.customerOrders=f.get('customerOrders')==='on';
  const pin=(f.get('adminPin')||'').trim();if(pin==='0')state.settings.adminPin='';else if(pin)state.settings.adminPin=pin;
  save();render();toast('Ajustes salvos');
 }
@@ -826,7 +987,7 @@ function resetDemo(){askConfirm(online()?'Zerar restaurante':'Restaurar demonstr
 function printHTML(html){$('#print').innerHTML=html;window.print()}
 function printRecord(id){
  const h=findRecord(id);if(!h)return;
- printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">Mesa ${h.tableId} · ${dt(h.closedAt)}</div><hr>
+ printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">${esc(tableName(h.tableId))} · ${dt(h.closedAt)}</div>${h.customer?`<div class="c">Cliente: ${esc(h.customer)}</div>`:''}<div class="c" style="display:none"></div><hr>
  ${h.orders.filter(o=>o.status!=='cancelled').map(o=>`<div class="l"><span>${o.qty}x ${esc(o.name)}</span><span>${money(o.price*o.qty)}</span></div>${o.note?`<div>  (${esc(o.note)})</div>`:''}`).join('')}<hr>
  <div class="l"><span>Subtotal</span><span>${money(h.subtotal??h.total)}</span></div>${h.service?`<div class="l"><span>Serviço</span><span>${money(h.service)}</span></div>`:''}${h.discount?`<div class="l"><span>Desconto</span><span>-${money(h.discount)}</span></div>`:''}
  <div class="l"><b>TOTAL</b><b>${money(h.total)}</b></div>${(h.payments||[]).map(p=>`<div class="l"><span>${esc(p.method)}</span><span>${money(p.received||p.amount)}</span></div>`).join('')}${h.change?`<div class="l"><span>Troco</span><span>${money(h.change)}</span></div>`:''}
@@ -834,7 +995,7 @@ function printRecord(id){
 }
 function printPreBill(id){
  const t=T(id),sub=tableTotal(t),svc=r2(sub*(Number(state.settings.serviceFee)||0)/100),people=t.people||1;
- printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">PRÉ-CONTA · Mesa ${t.id}</div><div class="c">${dt(now())}</div><hr>
+ printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">PRÉ-CONTA · ${esc(tableName(t.id))}${t.customer?' · '+esc(t.customer):''}</div><div class="c">${dt(now())}</div><hr>
  ${activeOrders(t).map(o=>`<div class="l"><span>${o.qty}x ${esc(o.name)}</span><span>${money(o.price*o.qty)}</span></div>`).join('')}<hr>
  <div class="l"><span>Subtotal</span><span>${money(sub)}</span></div>${svc?`<div class="l"><span>Serviço (${state.settings.serviceFee}%) opcional</span><span>${money(svc)}</span></div>`:''}
  <div class="l"><b>TOTAL</b><b>${money(sub+svc)}</b></div>${people>1?`<div class="l"><span>Por pessoa (${people})</span><span>${money((sub+svc)/people)}</span></div>`:''}<hr><div class="c">Não é documento fiscal</div>`);
@@ -861,11 +1022,11 @@ function renderModal(){
   const t=T(m.id);if(!t){modal=null;return''}
   const act=activeOrders(t),q=(m.q||'').toLowerCase(),sub=tableTotal(t),fee=Number(state.settings.serviceFee)||0,svc=r2(sub*fee/100);
   const prods=state.products.filter(p=>p.active&&(!m.cat||p.category===m.cat)&&(!q||p.name.toLowerCase().includes(q)));
-  return back(`${head(`Mesa ${pad(t.id)}`,t.status==='busy'?`Aberta às ${hm(t.openedAt)} · há <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span>`:'Mesa livre — adicione um item para abrir a comanda')}
+  return back(`${head(`${esc(tableName(t.id))}${isAdmin()?` <button class="icon-btn" title="Renomear mesa" onclick="renameTable(${t.id})">${icon('note')}</button>`:''}`,t.status==='busy'?`Aberta às ${hm(t.openedAt)} · há <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span>`:'Mesa livre — adicione um item para abrir a comanda')}
   <div class="order-layout"><div>
    <input id="prodSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(m.q||'')}" oninput="modal.q=this.value;render()" autocomplete="off">
    <div class="chips" style="margin:10px 0"><button class="chip ${!m.cat?'on':''}" onclick="modal.cat='';render()">Todos</button>${categories().map((c,i)=>`<button class="chip ${m.cat===c?'on':''}" onclick="modal.cat=categories()[${i}];render()">${esc(c)}</button>`).join('')}</div>
-   <div class="products">${prods.length?prods.map(p=>{const out=p.track&&p.stock<1,low=p.track&&p.stock<=p.min;return `<button class="product-pick ${low?'low':''}" onclick="addProduct('${p.id}')" ${out?'disabled':''}><strong>${esc(p.name)}</strong><span class="stk">${p.track?(out?'Esgotado':`${p.stock} em estoque`):esc(p.category)}</span><span class="price">${money(p.price)}</span></button>`}).join(''):'<div class="empty" style="grid-column:1/-1">Nenhum produto encontrado</div>'}</div>
+   <div class="products">${prods.length?prods.map(p=>{const out=p.track&&p.stock<1,low=p.track&&p.stock<=p.min;return `<button class="product-pick ${low?'low':''}" onclick="addProduct('${p.id}')" ${out?'disabled':''}>${p.photo?`<img class="pick-img" src="${esc(p.photo)}" alt="" loading="lazy">`:''}<strong>${esc(p.name)}</strong><span class="stk">${p.track?(out?'Esgotado':`${p.stock} em estoque`):esc(p.category)}</span><span class="price">${money(p.price)}</span></button>`}).join(''):'<div class="empty" style="grid-column:1/-1">Nenhum produto encontrado</div>'}</div>
   </div><div>
    <div class="cart" id="cartBox"><div class="row between"><h3 style="margin:0">Comanda</h3>${t.status==='busy'?`<div class="row" style="gap:4px">${icon('users')}<div class="qty"><button onclick="setPeople(-1)" aria-label="Menos pessoas">−</button><b>${t.people||1}</b><button onclick="setPeople(1)" aria-label="Mais pessoas">+</button></div></div>`:''}</div>
    ${act.length?act.map(o=>`<div class="cart-row"><div><strong>${esc(o.name)}</strong><div class="meta">${money(o.price)} un. · ${money(o.price*o.qty)}</div>${o.note?`<div class="note">“${esc(o.note)}”</div>`:''}</div>
@@ -875,6 +1036,8 @@ function renderModal(){
    ${fee?`<div class="total-row muted"><span>Serviço ${fee}% (opcional)</span><span>${money(svc)}</span></div>`:''}
    <div class="total-row grand"><span>Total</span><span>${money(sub+svc)}</span></div>
    ${(t.people||1)>1&&act.length?`<div class="total-row muted"><span>Por pessoa (${t.people})</span><span>${money((sub+svc)/t.people)}</span></div>`:''}</div>
+   <div class="field" style="margin-top:12px"><label for="tableCustomer">Nome do cliente <span class="meta">(opcional)</span></label><input id="tableCustomer" class="input" maxlength="60" placeholder="Ex.: João, família Silva…" value="${esc(t.customer||'')}" oninput="customerInput(this.value)"></div>
+   ${online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost sm" style="margin-top:10px" onclick="modal={type:'shareTable',id:${t.id},back:'table'};render()">📱 Enviar cardápio para o cliente pedir</button>`:''}
    ${t.status==='busy'?`<div class="field" style="margin-top:12px"><label for="tableNotes">Anotações da mesa <span class="meta">(salvas automaticamente)</span></label><textarea id="tableNotes" placeholder="Ex.: aniversário, alergia, cliente aguardando…" oninput="noteInput(this.value)">${esc(t.notes)}</textarea></div>
    <div class="actions" style="margin-top:12px"><button class="btn ghost sm" onclick="modal={type:'transfer',id:${t.id}};render()">${icon('swap')} Transferir</button>${act.length?`<button class="btn ghost sm" onclick="printPreBill(${t.id})">${icon('print')} Pré-conta</button>`:''}${!act.length?`<button class="btn ghost sm" onclick="releaseTable(${t.id})">Liberar mesa</button>`:''}</div>
    <button class="btn primary block" style="margin-top:12px;padding:13px" onclick="beginClose(${t.id})" ${!act.length?'disabled':''}>Fechar conta e receber</button>`:''}
@@ -883,12 +1046,12 @@ function renderModal(){
  if(m.type==='transfer'){
   const t=T(m.id),others=state.tables.filter(x=>x.id!==t.id);
   return back(`${head(`Transferir mesa ${t.id}`,'Mova a comanda para uma mesa livre ou junte com uma ocupada',`modal={type:'table',id:${t.id}};render()`)}
-  <div class="field"><label>Mesa de destino</label><select id="transferTo" data-autofocus>${others.map(x=>`<option value="${x.id}">Mesa ${pad(x.id)} — ${x.status==='busy'?'ocupada (juntar comandas) · '+money(tableTotal(x)):'livre'}</option>`).join('')}</select></div>
+  <div class="field"><label>Mesa de destino</label><select id="transferTo" data-autofocus>${others.map(x=>`<option value="${x.id}">${esc(tableName(x.id))} — ${x.status==='busy'?'ocupada (juntar comandas) · '+money(tableTotal(x)):'livre'}</option>`).join('')}</select></div>
   <div class="actions" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost" onclick="modal={type:'table',id:${t.id}};render()">Voltar</button><button class="btn primary" onclick="doTransfer()">Transferir</button></div>`,'sm',`modal={type:'table',id:${t.id}};render()`);
  }
  if(m.type==='payment'){
   const t=T(m.id),p=m.pay,b=bill(t,p),fee=Number(state.settings.serviceFee)||0,closeFn=`modal={type:'table',id:${t.id}};render()`;
-  return back(`${head(`Receber mesa ${pad(t.id)}`,`${sum(activeOrders(t),'qty')} item(ns) · aberta há ${elapsed(t.openedAt)}`,closeFn)}
+  return back(`${head(`Receber · ${esc(tableName(t.id))}${t.customer?' · '+esc(t.customer):''}`,`${sum(activeOrders(t),'qty')} item(ns) · aberta há ${elapsed(t.openedAt)}`,closeFn)}
   <div class="split"><div>
    <div class="total-row"><span>Subtotal</span><strong>${money(b.sub)}</strong></div>
    ${fee?`<label class="check" style="margin:6px 0"><input id="paySvc" type="checkbox" ${p.service?'checked':''} ${p.entries.length?'disabled':''} onchange="modal.pay.service=this.checked;render()"> Taxa de serviço ${fee}% <span class="meta" style="margin-left:auto">${money(r2(b.sub*fee/100))}</span></label>`:''}
@@ -910,7 +1073,7 @@ function renderModal(){
  }
  if(m.type==='receipt'){
   const h=findRecord(m.id);if(!h){modal=null;return''}
-  return back(`${head(`Comanda · Mesa ${pad(h.tableId)}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
+  return back(`${head(`Comanda · ${esc(tableName(h.tableId))}${h.customer?' · '+esc(h.customer):''}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
   ${h.orders.map(o=>`<div class="total-row ${o.status==='cancelled'?'danger-text':''}"><span>${o.qty}× ${esc(o.name)}${o.note?` <span class="meta">“${esc(o.note)}”</span>`:''}${o.status==='cancelled'?' <span class="badge cancel">cancelado</span>':''}</span><strong style="${o.status==='cancelled'?'text-decoration:line-through':''}">${money(o.price*o.qty)}</strong></div>`).join('')}
   <div class="total-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Subtotal</span><strong>${money(h.subtotal??h.total)}</strong></div>
   ${h.service?`<div class="total-row"><span>Taxa de serviço</span><strong>${money(h.service)}</strong></div>`:''}${h.discount?`<div class="total-row"><span>Desconto</span><strong class="danger-text">− ${money(h.discount)}</strong></div>`:''}
@@ -921,9 +1084,14 @@ function renderModal(){
   <div class="actions" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" onclick="printRecord('${h.id}')">${icon('print')} Imprimir</button><button class="btn primary" data-autofocus onclick="modal=null;render()">Concluir</button></div>`);
  }
  if(m.type==='product'){
-  const p=P(m.id)||{id:'',name:'',category:'',price:'',stock:0,min:0,active:true,track:true};
+  const p=P(m.id)||{id:'',name:'',category:'',price:'',stock:0,min:0,active:true,track:true,photo:'',description:''};
+  if(m.photo===undefined)m.photo=p.photo||'';if(!m.newId)m.newId=p.id||uid();
   return back(`${head(p.id?'Editar produto':'Novo produto')}<form id="productForm" class="form-grid" onsubmit="event.preventDefault();saveProduct()"><input type="hidden" name="id" value="${p.id}">
+  <div class="field full"><label>Foto do produto</label><div class="photo-box"><div id="photoPrev" class="photo-prev">${m.photo?`<img src="${esc(m.photo)}" alt="">`:'<span>Sem foto</span>'}</div>
+   <div class="photo-actions"><label class="btn secondary sm" style="cursor:pointer">📷 ${m.photo?'Trocar foto':'Adicionar foto'}<input type="file" accept="image/*" hidden onchange="pickPhoto(this.files[0])"></label>
+   <button type="button" id="photoDel" class="btn ghost sm" style="${m.photo?'':'display:none'}" onclick="modal.photo='';setPhotoPreview('')">Remover</button><span id="photoMsg" class="meta">Aparece no cardápio do cliente.</span></div></div></div>
   <div class="field full"><label>Nome</label><input name="name" required data-autofocus value="${esc(p.name)}"></div>
+  <div class="field full"><label>Descrição (opcional, aparece para o cliente)</label><input name="description" maxlength="140" value="${esc(p.description||'')}" placeholder="Ex.: 180g de carne, queijo, salada e molho da casa"></div>
   <div class="field"><label>Categoria</label><input name="category" list="catList" value="${esc(p.category)}" placeholder="Ex.: Bebidas"><datalist id="catList">${categories().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
   <div class="field"><label>Preço (R$)</label><input name="price" type="number" min="0" step="0.01" required value="${p.price}"></div>
   <label class="check field full"><input name="track" type="checkbox" ${p.track?'checked':''} onchange="document.querySelectorAll('.stk-f').forEach(e=>e.style.display=this.checked?'':'none')"> Controlar estoque deste produto</label>
@@ -939,6 +1107,25 @@ function renderModal(){
   <div class="field"><label>${m.mode==='in'?'Quantidade recebida':'Quantidade contada'}</label><input name="qty" type="number" min="0" step="1" required data-autofocus value="${m.mode==='set'?p.stock:''}"></div>
   <div class="field"><label>Motivo (opcional)</label><input name="reason" placeholder="${m.mode==='in'?'Ex.: compra fornecedor':'Ex.: inventário semanal'}"></div>
   <div class="field full"><button class="btn primary">Salvar</button></div></form>`,'sm');
+ }
+ if(m.type==='inbox'){
+  return back(`${head('Pedidos dos clientes',inbox.rows.length?'Confira e aceite para lançar na comanda da mesa':'Nenhum pedido aguardando')}
+  ${inbox.rows.map(o=>`<div class="card order-card"><div class="row between"><strong>${esc(tableName(o.table_id))}${o.customer_name?' · 👤 '+esc(o.customer_name):''}</strong><span class="meta">${hm(o.created_at)} · há <span data-since="${o.created_at}">${elapsed(o.created_at)}</span></span></div>
+   ${o.items.map(i=>`<div class="total-row"><span>${i.qty}× ${esc(i.name)}${i.note?` <span class="note">“${esc(i.note)}”</span>`:''}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}
+   ${o.note?`<div class="note" style="margin-top:4px">Obs.: ${esc(o.note)}</div>`:''}
+   <div class="row between" style="margin-top:10px"><strong>${money(o.total)}</strong><div class="actions"><button class="btn sm danger" onclick="reviewOrder('${o.id}',false)">Recusar</button><button class="btn sm primary" onclick="reviewOrder('${o.id}',true)">✔ Aceitar e lançar</button></div></div></div>`).join('')||'<div class="empty">Quando um cliente pedir pelo celular, o pedido aparece aqui com um aviso sonoro. 🛎️</div>'}`,'wide');
+ }
+ if(m.type==='qr'){
+  return back(`${head('Pedidos pelo celular do cliente','Cada mesa tem seu QR Code. O cliente aponta a câmera, vê o cardápio com fotos e pede.')}
+  <div class="actions" style="margin-bottom:14px"><button class="btn primary" onclick="printQRs()">🖨️ Imprimir QR Code de todas as mesas</button>${isAdmin()?`<button class="btn ghost sm" onclick="newMenuToken()">Gerar novo link</button>`:''}</div>
+  <div class="qr-grid">${state.tables.map(t=>`<div class="card qr-item"><img src="${qrImg(menuLink(t.id),160)}" alt="QR ${esc(tableName(t.id))}" loading="lazy"><strong>${esc(tableName(t.id))}</strong>
+   <div class="actions" style="justify-content:center"><button class="btn sm ghost" onclick="copyText(menuLink(${t.id}),'Link copiado')">Copiar link</button><a class="btn sm secondary" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Faça seu pedido pelo celular: ')}${encodeURIComponent(menuLink(t.id))}">WhatsApp</a></div></div>`).join('')}</div>`,'wide');
+ }
+ if(m.type==='shareTable'){
+  const t=T(m.id),link=menuLink(t.id),closeFn=`modal={type:'table',id:${t.id}};render()`;
+  return back(`${head(`Cardápio · ${esc(tableName(t.id))}`,'O cliente abre o link ou aponta a câmera para o QR Code',closeFn)}
+  <div style="text-align:center"><img src="${qrImg(link,240)}" alt="QR" style="width:220px;height:220px;border-radius:12px;border:1px solid var(--line)"></div>
+  <div class="actions" style="justify-content:center;margin-top:14px"><a class="btn primary" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Olá${t.customer?' '+t.customer:''}! Faça seu pedido pelo celular: `)}${encodeURIComponent(link)}">Enviar no WhatsApp</a><button class="btn ghost" onclick="copyText('${link}','Link copiado')">Copiar link</button></div>`,'sm',closeFn);
  }
  if(m.type==='bulkStock'){
   const q=(m.q||'').toLowerCase(),list=state.products.filter(p=>p.active&&p.track&&(!q||p.name.toLowerCase().includes(q)));
