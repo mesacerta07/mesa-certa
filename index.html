@@ -120,7 +120,7 @@ body.dark .topbar{background:#121a17eb}body.dark .cart,body.dark .del-info,body.
 body.dark .auth-tabs button.active{background:#26322d;color:var(--ink)}body.dark .qty button{background:#26322d;color:var(--ink)}body.dark .close{background:#26322d;color:var(--ink)}
 body.dark tbody tr:hover{background:#18211d}body.dark .bar{background:#26322d}body.dark .switch{background:#3a4842}body.dark .switch.on{background:var(--green3)}
 body.dark .badge.free,body.dark .badge.ok{background:#173a2e;color:#7fd3b0}body.dark .badge.busy,body.dark .badge.low{background:#3a2c12;color:#f0c071}body.dark .badge.cancel,body.dark .badge.late{background:#3a1d1a;color:#f3958b}body.dark .badge.gray{background:#26322d;color:var(--muted)}
-body.dark .banner{border-color:#5a4520;color:#f0d49c}body.dark .btn.secondary{background:#1b2d27;color:#8fd8bb}body.dark .btn.danger{background:#3a1d1a;color:#f3958b}
+body.dark .banner{border-color:#5a4520;color:#f0d49c}body.dark .linkish{color:#7fd3b0}body.dark .btn.secondary{background:#1b2d27;color:#8fd8bb}body.dark .btn.danger{background:#3a1d1a;color:#f3958b}
 body.dark .product-pick:hover:not(:disabled),body.dark .pay-quick button:hover:not(:disabled){background:#1b2d27}body.dark .app-tag,body.dark .app-badge{background:#1d2a44;color:#9db8f0}
 body.dark .remaining.done{background:#173a2e;color:#7fd3b0}body.dark .remaining.due{background:#3a2c12;color:#f0c071}body.dark .menu-ph,body.dark .thumb.ph{background:#1b2d27}
 body.dark .cust{background:var(--cream)}body.dark .modal-back{background:#000b}body.dark .stat strong.danger-text{color:#f3958b}
@@ -641,7 +641,7 @@ function authScreen(){
  <form id="authForm" class="form-grid" onsubmit="event.preventDefault();submitAuth()">
  ${authMode!=='login'?`<div class="field full"><label>Seu nome</label><input name="name" required autocomplete="name" placeholder="Como vai aparecer nas comandas"></div>`:''}
  ${authMode==='owner'?`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required placeholder="Ex.: Restaurante Sabor da Casa"></div>`:''}
- ${authMode==='staff'?`<div class="field full banner" style="margin:0;font-size:13px">Esta tela é para <strong>funcionários</strong>. Se você é cliente, peça ao garçom o QR Code da mesa.</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
+ ${authMode==='staff'?`<div class="field full banner" style="margin:0;font-size:13px;display:block">Esta tela é para <strong>funcionários</strong>. Se você é cliente, peça ao garçom o QR Code da mesa.</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
  <div class="field full"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
  <div class="field full"><label>Senha</label><input name="password" type="password" minlength="6" required autocomplete="${authMode==='login'?'current-password':'new-password'}"></div>
  ${authMode==='owner'?`<label class="check field full"><input type="checkbox" name="sample" checked> Começar com cardápio de exemplo (dá para apagar depois)</label>`:''}
@@ -754,7 +754,7 @@ function pageTeam(){
  if(!team.loading&&Date.now()-team.at>8000)loadTeam();
  const link=inviteLink(),wa='https://wa.me/?text='+encodeURIComponent(`Olá! Você foi convidado para a EQUIPE do ${me.restaurant_name}. Crie seu acesso de garçom: ${link}`);
  return{title:'Equipe',sub:'Proprietários e garçons com acesso ao restaurante',html:`<div class="split">
- <div class="card"><h2>Convidar garçom</h2><div class="banner" style="margin:0 0 10px;font-size:13px">⚠️ Este link é só para <strong>funcionários</strong>. Para o <strong>cliente</strong> fazer pedido, use <button class="linkish inline" onclick="go('mesas');modal={type:'qr'};render()">QR Code / link do cliente</button>.</div><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e entra direto na sua equipe — não precisa configurar nada.</p>
+ <div class="card"><h2>Convidar garçom</h2><div class="banner" style="margin:0 0 10px;font-size:13px;display:block">⚠️ Este link é só para <strong>funcionários</strong>. Para o <strong>cliente</strong> fazer pedido, use <button class="linkish inline" onclick="go('mesas');modal={type:'qr'};render()">QR Code / link do cliente</button>.</div><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e entra direto na sua equipe — não precisa configurar nada.</p>
   <div class="setup-code">${esc(me.team_code)}</div>
   <div class="actions" style="margin-top:12px"><button class="btn primary" onclick="copyText(inviteLink(),'Link de convite de garçom copiado')">Copiar convite de garçom</button><a class="btn secondary" style="text-decoration:none" target="_blank" rel="noopener" href="${wa}">Enviar no WhatsApp</a></div>
   <button class="linkish" style="margin-top:12px" onclick="newTeamCode()">Gerar novo código (o antigo para de funcionar)</button></div>
