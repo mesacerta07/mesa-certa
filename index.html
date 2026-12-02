@@ -523,7 +523,7 @@ function authScreen(){
  <form id="authForm" class="form-grid" onsubmit="event.preventDefault();submitAuth()">
  ${authMode!=='login'?`<div class="field full"><label>Seu nome</label><input name="name" required autocomplete="name" placeholder="Como vai aparecer nas comandas"></div>`:''}
  ${authMode==='owner'?`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required placeholder="Ex.: Restaurante Sabor da Casa"></div>`:''}
- ${authMode==='staff'?`<div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
+ ${authMode==='staff'?`<div class="field full banner" style="margin:0;font-size:13px">Esta tela é para <strong>funcionários</strong>. Se você é cliente, peça ao garçom o QR Code da mesa.</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
  <div class="field full"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
  <div class="field full"><label>Senha</label><input name="password" type="password" minlength="6" required autocomplete="${authMode==='login'?'current-password':'new-password'}"></div>
  ${authMode==='owner'?`<label class="check field full"><input type="checkbox" name="sample" checked> Começar com cardápio de exemplo (dá para apagar depois)</label>`:''}
@@ -621,11 +621,11 @@ function inviteLink(){return location.origin+location.pathname+'?codigo='+me.tea
 function copyText(t,msg){(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast(msg)).catch(()=>{askInput('Copie manualmente','Selecione e copie:',t,'',()=>{})})}
 function pageTeam(){
  if(!team.loading&&Date.now()-team.at>8000)loadTeam();
- const link=inviteLink(),wa='https://wa.me/?text='+encodeURIComponent(`Olá! Crie seu acesso de garçom no ${me.restaurant_name}: ${link}`);
+ const link=inviteLink(),wa='https://wa.me/?text='+encodeURIComponent(`Olá! Você foi convidado para a EQUIPE do ${me.restaurant_name}. Crie seu acesso de garçom: ${link}`);
  return{title:'Equipe',sub:'Proprietários e garçons com acesso ao restaurante',html:`<div class="split">
- <div class="card"><h2>Convidar garçom</h2><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e entra direto na sua equipe — não precisa configurar nada.</p>
+ <div class="card"><h2>Convidar garçom</h2><div class="banner" style="margin:0 0 10px;font-size:13px">⚠️ Este link é só para <strong>funcionários</strong>. Para o <strong>cliente</strong> fazer pedido, use <button class="linkish inline" onclick="go('mesas');modal={type:'qr'};render()">QR Code / link do cliente</button>.</div><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e entra direto na sua equipe — não precisa configurar nada.</p>
   <div class="setup-code">${esc(me.team_code)}</div>
-  <div class="actions" style="margin-top:12px"><button class="btn primary" onclick="copyText(inviteLink(),'Link de convite copiado')">Copiar link de convite</button><a class="btn secondary" style="text-decoration:none" target="_blank" rel="noopener" href="${wa}">Enviar no WhatsApp</a></div>
+  <div class="actions" style="margin-top:12px"><button class="btn primary" onclick="copyText(inviteLink(),'Link de convite de garçom copiado')">Copiar convite de garçom</button><a class="btn secondary" style="text-decoration:none" target="_blank" rel="noopener" href="${wa}">Enviar no WhatsApp</a></div>
   <button class="linkish" style="margin-top:12px" onclick="newTeamCode()">Gerar novo código (o antigo para de funcionar)</button></div>
  <div class="card"><h2>O que cada um pode fazer</h2>
   <div class="total-row"><span><strong>Proprietário</strong></span><span class="meta">tudo</span></div>
