@@ -623,13 +623,13 @@ function authScreen(){
  }
  if(session&&!me){
   const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}'),code=inviteCode()||pend.code||'';
-  if(authMode==='login')authMode=pend.mode==='owner'&&!code?'owner':'staff';
+  if(authMode==='login')authMode=code||pend.mode==='staff'?'staff':'owner';
   const staff=authMode==='staff';
   return `<div class="auth-page"><div class="auth-box"><h1>Quase lá</h1><p class="brandline">${esc(session.user?.email||'')} ainda não está ligado a um restaurante.</p>
   <div class="auth-tabs two">${[['owner','Sou proprietário'],['staff','Sou garçom']].map(([k,v])=>`<button class="${authMode===k?'active':''}" onclick="authMode='${k}';render()">${v}</button>`).join('')}</div>
   <form id="authForm" class="form-grid" onsubmit="event.preventDefault();finishOnboarding()">
   <div class="field full"><label>Seu nome</label><input name="name" required value="${esc(pend.name||session.user?.user_metadata?.name||'')}"></div>
-  ${staff?`<div class="field full meta" style="margin:0">Digite o <strong>código de 8 letras/números</strong> que o dono do restaurante enviou (fica em Equipe no app dele).</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
+  ${staff?`<div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
   :`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required value="${esc(pend.restaurant||'')}"></div><label class="check field full"><input type="checkbox" name="sample" ${pend.sample===false?'':'checked'}> Começar com cardápio de exemplo</label>`}
   <div class="field full"><button id="authButton" class="btn primary block" ${authBusy?'disabled':''}>${authBusy?'Aguarde…':'Continuar'}</button></div></form>
   <button class="btn ghost block" style="margin-top:8px" onclick="logout()">Sair</button></div></div>`;
@@ -656,14 +656,8 @@ async function submitAuth(){
   if(authMode==='login'){setSession(await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}}))}
   else{
    localStorage.setItem('mesa-certa-pending',JSON.stringify({name,restaurant:f.get('restaurant')||'',code:(f.get('code')||'').toUpperCase(),sample:f.get('sample')==='on',mode:authMode}));
-   let r;
-   try{r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}})}
-   catch(e){ // e-mail já cadastrado: tenta entrar com a mesma senha e continua o cadastro
-    if(!/já está cadastrado/.test(e.message))throw e;
-    try{r=await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}})}
-    catch(e2){throw new Error(/confirme seu e-mail/i.test(e2.message)?e2.message:'Este e-mail já tem cadastro. Se a senha estiver certa, confirme o e-mail recebido; senão use "Esqueci minha senha".')}
-   }
-   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Abra o e-mail, confirme e depois entre aqui com seu e-mail e senha.')}
+   const r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}});
+   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Confirme e depois entre aqui.')}
    setSession(r);
   }
   const has=await loadAccount();
