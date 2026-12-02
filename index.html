@@ -120,7 +120,7 @@ body.dark .topbar{background:#121a17eb}body.dark .cart,body.dark .del-info,body.
 body.dark .auth-tabs button.active{background:#26322d;color:var(--ink)}body.dark .qty button{background:#26322d;color:var(--ink)}body.dark .close{background:#26322d;color:var(--ink)}
 body.dark tbody tr:hover{background:#18211d}body.dark .bar{background:#26322d}body.dark .switch{background:#3a4842}body.dark .switch.on{background:var(--green3)}
 body.dark .badge.free,body.dark .badge.ok{background:#173a2e;color:#7fd3b0}body.dark .badge.busy,body.dark .badge.low{background:#3a2c12;color:#f0c071}body.dark .badge.cancel,body.dark .badge.late{background:#3a1d1a;color:#f3958b}body.dark .badge.gray{background:#26322d;color:var(--muted)}
-body.dark .banner{border-color:#5a4520;color:#f0d49c}body.dark .linkish{color:#7fd3b0}body.dark .btn.secondary{background:#1b2d27;color:#8fd8bb}body.dark .btn.danger{background:#3a1d1a;color:#f3958b}
+body.dark .banner{border-color:#5a4520;color:#f0d49c}body.dark .btn.secondary{background:#1b2d27;color:#8fd8bb}body.dark .btn.danger{background:#3a1d1a;color:#f3958b}
 body.dark .product-pick:hover:not(:disabled),body.dark .pay-quick button:hover:not(:disabled){background:#1b2d27}body.dark .app-tag,body.dark .app-badge{background:#1d2a44;color:#9db8f0}
 body.dark .remaining.done{background:#173a2e;color:#7fd3b0}body.dark .remaining.due{background:#3a2c12;color:#f0c071}body.dark .menu-ph,body.dark .thumb.ph{background:#1b2d27}
 body.dark .cust{background:var(--cream)}body.dark .modal-back{background:#000b}body.dark .stat strong.danger-text{color:#f3958b}
@@ -134,7 +134,7 @@ body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{col
 .inbox-btn.has{background:var(--amber-bg);border-color:#f0d49c;animation:ring 1.2s ease-in-out infinite}.inbox-btn span{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:1px 6px}
 @keyframes ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(0)}}
 .app-tag{font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:1px 6px;white-space:nowrap}.app-badge{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:2px 8px;width:max-content}
-.order-banner{background:var(--amber-bg)}.pend-card{border-left:4px solid var(--amber)}
+.order-banner{background:var(--amber-bg)}
 .admin-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.admin-card{border-left:4px solid var(--line)}.admin-card.pending{border-left-color:var(--amber)}.admin-card.active{border-left-color:var(--green3)}.admin-card.blocked{border-left-color:var(--red)}
 .brand{display:flex;align-items:center;gap:10px}.brand-logo{width:42px;height:42px;border-radius:12px;object-fit:cover;background:#fff;flex:none}
 .brand-edit{display:flex;gap:18px;flex-wrap:wrap}.logo-prev{width:110px;height:110px;border-radius:18px;background:#f1f4f2;border:1px dashed #cfd8d3;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:12px}.logo-prev img,.cover-prev img{width:100%;height:100%;object-fit:cover}
@@ -322,7 +322,6 @@ let accountStatus=null;
 async function loadAccount(){
  let st=null;try{st=await api('/rest/v1/rpc/my_status',{method:'POST',body:{}})}catch(e){if(e.offline)throw e}
  if(st&&st.has_profile&&st.status!=='active'){me=null;accountStatus=st;return false}
- if(st&&st.has_profile&&st.approved===false){me=null;accountStatus={...st,status:'waiter_pending'};return false}
  accountStatus=null;
  const rows=await api(`/rest/v1/profiles?id=eq.${session.user.id}&select=id,email,name,role,restaurant_id,restaurants(name,team_code,menu_token)`);
  if(!rows?.length){me=null;return false}
@@ -615,10 +614,6 @@ function authScreen(){
  if(!configured())return `<div class="auth-page"><div class="auth-box"><h1>Mesa Certa</h1><p class="brandline">Gestão de restaurante</p>
   <div class="banner" style="display:block">O acesso online ainda não foi configurado. Siga o arquivo <strong>LEIA-ME-ONLINE.txt</strong> e preencha o <strong>config.js</strong>.</div>
   <button class="btn ghost block" onclick="startLocal()">Testar sem internet (somente neste aparelho)</button></div></div>`;
- if(session&&!me&&accountStatus?.status==='waiter_pending')return `<div class="auth-page"><div class="auth-box" style="text-align:center"><div style="font-size:46px">🙋</div><h1>Aguardando o dono</h1>
-  <p class="brandline" style="margin:10px 0 18px">Seu pedido para entrar na equipe do <strong>${esc(accountStatus.restaurant||'')}</strong> foi enviado.<br>Assim que o dono aprovar (em <strong>Equipe</strong>), o app libera aqui sozinho.</p>
-  <div class="meta" style="margin-bottom:14px">Verificando a cada 20 segundos…</div>
-  <button class="btn primary block" onclick="recheckStatus()">Verificar agora</button><button class="btn ghost block" style="margin-top:8px" onclick="leavePending()">Usar outro código</button><button class="btn ghost block" style="margin-top:8px" onclick="logout()">Sair</button></div></div>`;
  if(session&&!me&&accountStatus){
   const pen=accountStatus.status==='pending';
   return `<div class="auth-page"><div class="auth-box" style="text-align:center"><div style="font-size:46px">${pen?'⏳':'🔒'}</div><h1>${pen?'Cadastro em análise':'Acesso bloqueado'}</h1>
@@ -628,13 +623,13 @@ function authScreen(){
  }
  if(session&&!me){
   const pend=JSON.parse(localStorage.getItem('mesa-certa-pending')||'{}'),code=inviteCode()||pend.code||'';
-  if(authMode==='login')authMode=pend.mode==='owner'&&!code?'owner':'staff';
+  if(authMode==='login')authMode=code||pend.mode==='staff'?'staff':'owner';
   const staff=authMode==='staff';
   return `<div class="auth-page"><div class="auth-box"><h1>Quase lá</h1><p class="brandline">${esc(session.user?.email||'')} ainda não está ligado a um restaurante.</p>
   <div class="auth-tabs two">${[['owner','Sou proprietário'],['staff','Sou garçom']].map(([k,v])=>`<button class="${authMode===k?'active':''}" onclick="authMode='${k}';render()">${v}</button>`).join('')}</div>
   <form id="authForm" class="form-grid" onsubmit="event.preventDefault();finishOnboarding()">
   <div class="field full"><label>Seu nome</label><input name="name" required value="${esc(pend.name||session.user?.user_metadata?.name||'')}"></div>
-  ${staff?`<div class="field full meta" style="margin:0">Digite o <strong>código de 8 letras/números</strong> que o dono do restaurante enviou (fica em Equipe no app dele).</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
+  ${staff?`<div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`
   :`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required value="${esc(pend.restaurant||'')}"></div><label class="check field full"><input type="checkbox" name="sample" ${pend.sample===false?'':'checked'}> Começar com cardápio de exemplo</label>`}
   <div class="field full"><button id="authButton" class="btn primary block" ${authBusy?'disabled':''}>${authBusy?'Aguarde…':'Continuar'}</button></div></form>
   <button class="btn ghost block" style="margin-top:8px" onclick="logout()">Sair</button></div></div>`;
@@ -646,7 +641,7 @@ function authScreen(){
  <form id="authForm" class="form-grid" onsubmit="event.preventDefault();submitAuth()">
  ${authMode!=='login'?`<div class="field full"><label>Seu nome</label><input name="name" required autocomplete="name" placeholder="Como vai aparecer nas comandas"></div>`:''}
  ${authMode==='owner'?`<div class="field full"><label>Nome do restaurante</label><input name="restaurant" required placeholder="Ex.: Restaurante Sabor da Casa"></div>`:''}
- ${authMode==='staff'?`<div class="field full banner" style="margin:0;font-size:13px;display:block">Esta tela é para <strong>funcionários</strong>. Se você é cliente, peça ao garçom o QR Code da mesa.</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
+ ${authMode==='staff'?`<div class="field full banner" style="margin:0;font-size:13px">Esta tela é para <strong>funcionários</strong>. Se você é cliente, peça ao garçom o QR Code da mesa.</div><div class="field full"><label>Código do restaurante</label><input name="code" required maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-weight:700" value="${esc(code)}" placeholder="Peça ao proprietário"></div>`:''}
  <div class="field full"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
  <div class="field full"><label>Senha</label><input name="password" type="password" minlength="6" required autocomplete="${authMode==='login'?'current-password':'new-password'}"></div>
  ${authMode==='owner'?`<label class="check field full"><input type="checkbox" name="sample" checked> Começar com cardápio de exemplo (dá para apagar depois)</label>`:''}
@@ -661,14 +656,8 @@ async function submitAuth(){
   if(authMode==='login'){setSession(await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}}))}
   else{
    localStorage.setItem('mesa-certa-pending',JSON.stringify({name,restaurant:f.get('restaurant')||'',code:(f.get('code')||'').toUpperCase(),sample:f.get('sample')==='on',mode:authMode}));
-   let r;
-   try{r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}})}
-   catch(e){ // e-mail já cadastrado: tenta entrar com a mesma senha e continua o cadastro
-    if(!/já está cadastrado/.test(e.message))throw e;
-    try{r=await api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password}})}
-    catch(e2){throw new Error(/confirme seu e-mail/i.test(e2.message)?e2.message:'Este e-mail já tem cadastro. Se a senha estiver certa, confirme o e-mail recebido; senão use "Esqueci minha senha".')}
-   }
-   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Abra o e-mail, confirme e depois entre aqui com seu e-mail e senha.')}
+   const r=await api('/auth/v1/signup',{method:'POST',auth:false,body:{email,password,data:{name}}});
+   if(!r.access_token){authBusy=false;authMode='login';render();return toast('Enviamos um e-mail de confirmação. Confirme e depois entre aqui.')}
    setSession(r);
   }
   const has=await loadAccount();
@@ -690,7 +679,7 @@ async function completeOnboarding(p){
   if(await loadAccount()){toast('Restaurante criado! Você é o proprietário.');view='equipe'}else toast('Cadastro enviado! Aguarde a aprovação.');
  }else{
   await api('/rest/v1/rpc/join_restaurant',{method:'POST',body:{p_code:p.code,p_name:p.name}});
-  if(await loadAccount())toast(`Bem-vindo à equipe ${me.restaurant_name}!`);else if(accountStatus?.status==='waiter_pending')toast('Pedido enviado! Aguarde o dono do restaurante aprovar.');
+  if(await loadAccount())toast(`Bem-vindo à equipe ${me.restaurant_name}!`);
  }
  localStorage.removeItem('mesa-certa-pending');
  if(inviteCode())history.replaceState(null,'',location.pathname);
@@ -699,10 +688,9 @@ async function forgotPassword(){
  const email=$('#authForm [name=email]').value.trim();if(!email)return toast('Digite seu e-mail no campo acima','err');
  try{await api('/auth/v1/recover',{method:'POST',auth:false,body:{email}});toast('Se o e-mail existir, enviamos um link para criar nova senha')}catch(e){toast(e.message,'err')}
 }
-function afterLogin(){setTimeout(pollOrders,500);setTimeout(loadTeam,1200);if(me?.super)setTimeout(loadAdmin,800);mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
-async function leavePending(){try{await api('/rest/v1/rpc/leave_pending',{method:'POST',body:{}});accountStatus=null;authMode='staff';render()}catch(e){toast(e.message,'err')}}
-async function recheckStatus(){try{if(await loadAccount()){afterLogin();toast('Restaurante aprovado! Bem-vindo 🎉')}else if(accountStatus)toast(accountStatus.status==='blocked'?'Acesso bloqueado':'Ainda aguardando aprovação')}catch(e){toast(e.message,'err')}render()}
-setInterval(()=>{if(session&&!me&&(accountStatus?.status==='pending'||accountStatus?.status==='waiter_pending')&&!document.hidden)loadAccount().then(ok=>{if(ok){afterLogin();toast('Restaurante aprovado! Bem-vindo 🎉');render()}}).catch(()=>{})},20000);
+function afterLogin(){setTimeout(pollOrders,500);if(me?.super)setTimeout(loadAdmin,800);mode='online';localStorage.setItem(MODE_KEY,'online');flushOutbox()}
+async function recheckStatus(){try{if(await loadAccount()){afterLogin();toast('Restaurante aprovado! Bem-vindo 🎉')}else if(accountStatus)toast(accountStatus.status==='pending'?'Ainda aguardando aprovação':'Acesso bloqueado')}catch(e){toast(e.message,'err')}render()}
+setInterval(()=>{if(session&&!me&&accountStatus?.status==='pending'&&!document.hidden)loadAccount().then(ok=>{if(ok){afterLogin();toast('Restaurante aprovado! Bem-vindo 🎉');render()}}).catch(()=>{})},20000);
 function logout(expired){accountStatus=null;team={rows:null,loading:false,at:0};Object.keys(salesCache).forEach(k=>delete salesCache[k]);
  if(session&&!expired)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token}}).catch(()=>{});
  session=null;me=null;state=demo();sync.base=null;sync.dirty=false;localStorage.removeItem(SESSION_KEY);
@@ -752,16 +740,15 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 }
 
 /* ================= equipe ================= */
-let team={rows:null,loading:false,at:0,pending:0};
-async function loadTeam(){if(!online()||!me||!isAdmin())return;team.loading=true;team.at=Date.now();const before=team.pending;try{team.rows=await api(`/rest/v1/profiles?restaurant_id=eq.${me.restaurant_id}&select=id,email,name,role,created_at,approved&order=created_at`);team.pending=team.rows.filter(u=>u.approved===false).length;if(team.pending>before&&before!==undefined&&team.at&&view!=='equipe')toast(`🙋 ${team.pending} funcionário(s) aguardando aprovação em Equipe`)}catch(e){toast(e.message,'err');team.rows=team.rows||[]}team.loading=false;if((view==='equipe'||team.pending!==before)&&!modal&&!dialog)render()}
-setInterval(()=>{if(online()&&me&&isAdmin()&&!document.hidden)loadTeam()},45000);
+let team={rows:null,loading:false,at:0};
+async function loadTeam(){team.loading=true;team.at=Date.now();try{team.rows=await api(`/rest/v1/profiles?restaurant_id=eq.${me.restaurant_id}&select=id,email,name,role,created_at&order=created_at`)}catch(e){toast(e.message,'err');team.rows=team.rows||[]}team.loading=false;if(view==='equipe'&&!modal&&!dialog)render()}
 function inviteLink(){return location.origin+location.pathname+'?codigo='+me.team_code}
 function copyText(t,msg){(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast(msg)).catch(()=>{askInput('Copie manualmente','Selecione e copie:',t,'',()=>{})})}
 function pageTeam(){
  if(!team.loading&&Date.now()-team.at>8000)loadTeam();
  const link=inviteLink(),wa='https://wa.me/?text='+encodeURIComponent(`Olá! Você foi convidado para a EQUIPE do ${me.restaurant_name}. Crie seu acesso de garçom: ${link}`);
  return{title:'Equipe',sub:'Proprietários e garçons com acesso ao restaurante',html:`<div class="split">
- <div class="card"><h2>Convidar garçom</h2><div class="banner" style="margin:0 0 10px;font-size:13px;display:block">⚠️ Este link é só para <strong>funcionários</strong>. Para o <strong>cliente</strong> fazer pedido, use <button class="linkish inline" onclick="go('mesas');modal={type:'qr'};render()">QR Code / link do cliente</button>.</div><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e aparece aqui para você <strong>aprovar</strong>.</p>
+ <div class="card"><h2>Convidar garçom</h2><div class="banner" style="margin:0 0 10px;font-size:13px">⚠️ Este link é só para <strong>funcionários</strong>. Para o <strong>cliente</strong> fazer pedido, use <button class="linkish inline" onclick="go('mesas');modal={type:'qr'};render()">QR Code / link do cliente</button>.</div><p class="meta" style="margin-top:0">Envie o link. O garçom cria o próprio e-mail e senha e entra direto na sua equipe — não precisa configurar nada.</p>
   <div class="setup-code">${esc(me.team_code)}</div>
   <div class="actions" style="margin-top:12px"><button class="btn primary" onclick="copyText(inviteLink(),'Link de convite de garçom copiado')">Copiar convite de garçom</button><a class="btn secondary" style="text-decoration:none" target="_blank" rel="noopener" href="${wa}">Enviar no WhatsApp</a></div>
   <button class="linkish" style="margin-top:12px" onclick="newTeamCode()">Gerar novo código (o antigo para de funcionar)</button></div>
@@ -770,16 +757,12 @@ function pageTeam(){
   <p class="meta" style="margin:0 0 10px">Cardápio e preços, mesas, estoque, caixa, relatórios, equipe e ajustes.</p>
   <div class="total-row"><span><strong>Garçom</strong></span><span class="meta">operação</span></div>
   <p class="meta" style="margin:0">Abre mesas, lança e cancela itens, transfere, imprime pré-conta e recebe pagamentos (com o caixa aberto). Vê o cardápio e o estoque, mas não altera preços, caixa nem equipe.</p></div></div>
- ${team.rows&&team.pending?`<div class="card pend-card" style="margin-top:16px"><h2>🙋 Aguardando sua aprovação (${team.pending})</h2><p class="meta" style="margin-top:0">Estas pessoas entraram com o código do restaurante. Só aprove quem trabalha com você.</p>
-  ${team.rows.filter(u=>u.approved===false).map(u=>`<div class="toggle-row"><div><strong>${esc(u.name||'—')}</strong><div class="meta">${esc(u.email)} · ${dt(u.created_at)}</div></div><div class="actions"><button class="btn sm danger" onclick="refuseMember('${u.id}')">Recusar</button><button class="btn sm primary" onclick="approveMember('${u.id}')">✔ Aprovar</button></div></div>`).join('')}</div>`:''}
  <div class="card" style="margin-top:16px"><div class="section-head"><h2>Pessoas com acesso</h2><button class="btn sm ghost" onclick="loadTeam()">Atualizar</button></div>
- ${!team.rows?'<div class="empty">Carregando…</div>':`<div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Desde</th><th></th></tr></thead><tbody>${team.rows.filter(u=>u.approved!==false).map(u=>`<tr>
+ ${!team.rows?'<div class="empty">Carregando…</div>':`<div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Desde</th><th></th></tr></thead><tbody>${team.rows.map(u=>`<tr>
   <td><strong>${esc(u.name||'—')}</strong>${u.id===me.id?' <span class="badge gray">você</span>':''}</td><td>${esc(u.email)}</td>
   <td><span class="badge ${u.role==='admin'?'ok':'busy'}">${u.role==='admin'?'Proprietário':'Garçom'}</span></td><td class="meta">${new Date(u.created_at).toLocaleDateString('pt-BR')}</td>
   <td class="num">${u.id!==me.id?`<div class="actions" style="justify-content:flex-end"><button class="btn sm ghost" onclick="setMemberRole('${u.id}','${u.role==='admin'?'waiter':'admin'}')">${u.role==='admin'?'Tornar garçom':'Tornar proprietário'}</button><button class="btn sm danger" onclick="removeMember('${u.id}')">Remover</button></div>`:''}</td></tr>`).join('')}</tbody></table></div>`}</div>`};
 }
-async function approveMember(id){try{await api('/rest/v1/rpc/approve_member',{method:'POST',body:{p_user:id}});toast('Funcionário aprovado ✅');loadTeam()}catch(e){toast(e.message,'err')}}
-function refuseMember(id){const u=team.rows.find(x=>x.id===id);askConfirm('Recusar',`Recusar ${u.name||u.email}? A pessoa não entra na equipe.`,'Recusar',async()=>{try{await api('/rest/v1/rpc/remove_member',{method:'POST',body:{p_user:id}});toast('Recusado');loadTeam()}catch(e){toast(e.message,'err')}},true)}
 function setMemberRole(id,role){const u=team.rows.find(x=>x.id===id);askConfirm('Alterar função',`${u.name||u.email} passará a ser ${role==='admin'?'PROPRIETÁRIO (acesso total)':'garçom'}.`,'Confirmar',async()=>{try{await api('/rest/v1/rpc/set_member_role',{method:'POST',body:{p_user:id,p_role:role}});toast('Função alterada');loadTeam()}catch(e){toast(e.message,'err')}})}
 function removeMember(id){const u=team.rows.find(x=>x.id===id);askConfirm('Remover da equipe',`Remover ${u.name||u.email}? A pessoa perde o acesso. Recomendo também gerar um novo código.`,'Remover',async()=>{try{await api('/rest/v1/rpc/remove_member',{method:'POST',body:{p_user:id}});toast('Removido da equipe');loadTeam()}catch(e){toast(e.message,'err')}},true)}
 function newTeamCode(){askConfirm('Novo código','O código e o link atuais deixam de funcionar. Quem já está na equipe continua com acesso.','Gerar novo',async()=>{try{me.team_code=await api('/rest/v1/rpc/regenerate_team_code',{method:'POST',body:{}});render();toast('Novo código gerado')}catch(e){toast(e.message,'err')}})}
@@ -806,7 +789,7 @@ const NAV_ALL=[['admin','Aprovações',4],['mesas','Mesas'],['pedidos','Pedidos 
 const navItems=()=>NAV_ALL.filter(([k,l,o])=>!o||(o===4?!!me?.super:o===3?online():(isAdmin()&&(o===1||online()))));
 function layout(content,title,sub){
  const busy=state.tables.filter(t=>t.status==='busy').length,low=lowStock().length;
- const badge=k=>k==='equipe'&&team.pending?`<span class="count">${team.pending}</span>`:k==='admin'&&sa.pending?`<span class="count">${sa.pending}</span>`:k==='pedidos'&&inbox.rows.length?`<span class="count">${inbox.rows.length}</span>`:k==='mesas'&&busy?`<span class="count">${busy}</span>`:k==='estoque'&&low?`<span class="count">${low}</span>`:'';
+ const badge=k=>k==='admin'&&sa.pending?`<span class="count">${sa.pending}</span>`:k==='pedidos'&&inbox.rows.length?`<span class="count">${inbox.rows.length}</span>`:k==='mesas'&&busy?`<span class="count">${busy}</span>`:k==='estoque'&&low?`<span class="count">${low}</span>`:'';
  return `<div class="app"><aside class="sidebar"><div class="brand">${state.settings.logo?`<img class="brand-logo" src="${esc(state.settings.logo)}" alt="">`:''}<div>${state.settings.logo?esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,'')):'Mesa Certa'}<small>${state.settings.logo?'Mesa Certa':esc(state.settings.restaurant.replace(/^Mesa Certa\s*—\s*/,''))||'Gestão de restaurante'}</small></div></div>
  <nav class="nav">${navItems().map(([k,l])=>`<button class="${view===k?'active':''}" onclick="go('${k}')">${icon(k)}${l}${badge(k)}</button>`).join('')}</nav>
  <div class="sidebar-foot"><span class="cash-pill ${cashOpen()?'on':'off'}">Caixa ${cashOpen()?'aberto':'fechado'}</span><div style="margin-top:10px">${online()?`${esc(me.name||me.email)}<br>${roleLabel()}`:'Dados salvos neste navegador'}</div></div></aside>
