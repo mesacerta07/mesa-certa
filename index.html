@@ -121,6 +121,7 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 .inbox-btn{position:relative;border:1px solid var(--line);background:#fff;border-radius:50%;width:38px;height:38px;font-size:17px}
 .inbox-btn.has{background:var(--amber-bg);border-color:#f0d49c;animation:ring 1.2s ease-in-out infinite}.inbox-btn span{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:1px 6px}
 @keyframes ring{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(12deg)}30%{transform:rotate(0)}}
+.app-tag{font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:1px 6px;white-space:nowrap}.app-badge{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;background:#e8f0fe;color:#2f5bb7;border-radius:10px;padding:2px 8px;width:max-content}
 .order-banner{background:var(--amber-bg)}.order-card.del{border-left-color:var(--green3)}.del-card{border-top-color:var(--green3)!important}
 .del-info{background:#f3faf6;padding:12px;margin-top:12px}.del-info a{color:var(--green2);font-weight:650}
 .del-link{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;background:#f3faf6}
@@ -233,6 +234,7 @@ function demo(){
 }
 function freshTable(id){return{id,status:'free',notes:'',customer:'',openedAt:null,people:1,orders:[]}}
 const isDel=t=>!!t&&t.id>=1000;
+const viaApp=t=>!!t&&(t.viaApp||(t.orders||[]).some(o=>o.src==='app'&&o.status!=='cancelled'));
 const realTables=()=>state.tables.filter(t=>t.id<1000);
 const tableName=id=>{if(id>=1000){const t=state.tables.find(x=>x.id===id);return `${t?.dtype==='retirada'?'Retirada':'Entrega'} #${id-999}`}return (state.settings.tableNames||{})[id]||`Mesa ${pad(id)}`};
 const hLabel=h=>h.label||tableName(h.tableId);
@@ -504,12 +506,12 @@ async function reviewOrder(id,accept){
    else t=T(o.table_id);
    if(!t){toast('Mesa não existe mais','err');render();return}
    if(t.status==='free'){t.status='busy';t.openedAt=now();t.people=t.people||1}
-   if(!t.customer&&o.customer_name)t.customer=o.customer_name;
+   if(!t.customer&&o.customer_name)t.customer=o.customer_name;t.viaApp=true;
    if(o.note)t.notes=[t.notes,`Cliente: ${o.note}`].filter(Boolean).join(' | ');
    o.items.forEach(it=>{const p=P(it.id);
-    t.orders.push({id:uid(),productId:it.id,name:it.name,price:Number(it.price),qty:it.qty,status:'active',note:it.note||'',createdAt:now(),by:`Cliente${o.customer_name?' '+o.customer_name:''} · aceito por ${roleName()}`});
+    t.orders.push({id:uid(),productId:it.id,name:it.name,price:Number(it.price),qty:it.qty,status:'active',note:it.note||'',src:'app',createdAt:now(),by:`Cliente${o.customer_name?' '+o.customer_name:''} · aceito por ${roleName()}`});
     if(p&&p.track){const d=Math.min(it.qty,Math.max(0,p.stock));p.stock-=d;logStock(p,-d,`Pedido do cliente · ${tableName(t.id)}`)}});
-   if(Number(o.fee)>0)t.orders.push({id:uid(),productId:null,name:'Taxa de entrega',price:Number(o.fee),qty:1,status:'active',note:'',createdAt:now(),by:'Sistema'});
+   if(Number(o.fee)>0)t.orders.push({id:uid(),productId:null,name:'Taxa de entrega',price:Number(o.fee),qty:1,status:'active',note:'',src:'app',createdAt:now(),by:'Sistema'});
    if(t.orderId&&online())api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:'Em preparo'}}).catch(()=>{});
    save();toast(`Pedido lançado em ${tableName(t.id)}`);
   }else toast('Pedido recusado');
@@ -752,14 +754,14 @@ function pageTables(){
  ${inbox.rows.length?`<div class="banner order-banner"><span>🛎️ <strong>${inbox.rows.length} pedido(s) de cliente</strong> aguardando confirmação</span><button class="btn sm primary" onclick="modal={type:'inbox'};render()">Ver pedidos</button></div>`:''}
  ${dels.length?`<div class="section-head" style="margin-bottom:10px"><h2>🛵 Entregas e retiradas</h2></div><div class="grid tables" style="margin-bottom:22px">${dels.map(t=>`<button class="card table-card busy del-card" onclick="openTable(${t.id})">
   <div class="row between" style="width:100%"><h3>${esc(tableName(t.id))}</h3><span class="badge ${t.progress?'ok':'busy'}">${esc(t.progress||'Em preparo')}</span></div>
-  <div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer||'')}</div>${t.address?`<div class="meta" style="margin-top:2px">📍 ${esc(t.address.slice(0,60))}</div>`:''}
+  <span class="app-badge">📱 Pelo app</span><div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer||'')}</div>${t.address?`<div class="meta" style="margin-top:2px">📍 ${esc(t.address.slice(0,60))}</div>`:''}
   <div class="meta" style="margin-top:4px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span></div><div class="amount" style="margin-top:auto;padding-top:8px">${money(tableTotal(t))}</div></button>`).join('')}</div>`:''}
  <div class="section-head"><div class="chips">${[['all','Todas'],['free','Livres'],['busy','Ocupadas']].map(([k,l])=>`<button class="chip ${ui.tableFilter===k?'on':''}" onclick="ui.tableFilter='${k}';render()">${l}</button>`).join('')}</div>
  <div class="actions">${online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost" onclick="modal={type:'qr'};render()">📱 QR Code / link do cliente</button>`:''}${isAdmin()?`<button class="btn secondary" onclick="addTable()">+ Mesa</button>`:''}</div></div>
  ${list.length?`<div class="grid tables">${list.map(t=>{const b=t.status==='busy',isLate=b&&mins(t.openedAt)>=late,n=sum(activeOrders(t),'qty');
   return `<button class="card table-card ${b?'busy':''} ${isLate?'late':''}" onclick="openTable(${t.id})">
   <div class="row between" style="width:100%"><h3>${esc(tableName(t.id))}</h3><span class="badge ${isLate?'late':b?'busy':'free'}">${b?(isLate?'Demorada':'Ocupada'):'Livre'}</span></div>
-  ${b&&t.customer?`<div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer)}</div>`:''}${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
+  ${b&&viaApp(t)?'<span class="app-badge">📱 Pelo app</span>':''}${b&&t.customer?`<div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer)}</div>`:''}${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
   :`<div class="meta" style="margin-top:auto">Toque para abrir</div>`}</button>`}).join('')}</div>`:`<div class="card empty">Nenhuma mesa neste filtro.</div>`}`};
 }
 function addTable(){if(!isAdmin())return;const next=realTables().reduce((m,t)=>Math.max(m,t.id),0)+1;state.tables.push(freshTable(next));save();render();toast(`Mesa ${next} adicionada`)}
@@ -821,7 +823,7 @@ function addPay(method,raw){
 function finishPayment(){
  const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
  if(b.remaining>0.004)return toast('Ainda falta receber '+money(b.remaining),'err');
- const rec={id:uid(),tableId:t.id,label:tableName(t.id),kind:isDel(t)?t.dtype:'mesa',phone:t.phone||'',address:t.address||'',customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
+ const rec={id:uid(),tableId:t.id,label:tableName(t.id),viaApp:viaApp(t),kind:isDel(t)?t.dtype:'mesa',phone:t.phone||'',address:t.address||'',customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
   subtotal:b.sub,service:b.service,discount:b.discount,total:b.total,payments:pay.entries.length?clone(pay.entries):[{method:'Cortesia',amount:0,received:0,change:0}],change:b.change,cashId:state.cash.id,by:roleName()};
  state.history.unshift(rec);if(online())state.history=state.history.slice(0,40);queueSale(rec);
  rec.payments.forEach(e=>state.cash.payments.push({id:uid(),historyId:rec.id,amount:e.amount,method:e.method,at:rec.closedAt}));
@@ -942,7 +944,7 @@ function pageReports(){
  const start=periodStart(ui.period),H=getSales('rep:'+ui.period,start);
  if(!H)return{title:'Relatórios',sub:'Carregando…',html:`<div class="section-head"><div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${ui.period===k?'on':''}" onclick="ui.period='${k}';render()">${l}</button>`).join('')}</div></div><div class="card empty">Carregando vendas…</div>`};
  const rev=r2(sum(H,'total')),items={},cats={},methods={},hours=Array(24).fill(0);let cancelled=0,qty=0,service=0,discount=0;
- H.forEach(h=>{service+=h.service||0;discount+=h.discount||0;hours[new Date(h.closedAt).getHours()]+=h.total;
+ let appRev=0,appN=0;H.forEach(h=>{if(h.viaApp){appRev+=h.total;appN++}service+=h.service||0;discount+=h.discount||0;hours[new Date(h.closedAt).getHours()]+=h.total;
   (h.payments||[]).forEach(p=>methods[p.method]=(methods[p.method]||0)+p.amount);
   h.orders.forEach(o=>{const v=o.price*o.qty;if(o.status==='cancelled'){cancelled+=v;return}qty+=o.qty;
    const it=items[o.name]||(items[o.name]={q:0,v:0});it.q+=o.qty;it.v+=v;const cat=P(o.productId)?.category||'Outros';cats[cat]=(cats[cat]||0)+v})});
@@ -956,6 +958,7 @@ function pageReports(){
   <div class="card stat"><span>Comandas</span><strong>${H.length}</strong></div>
   <div class="card stat"><span>Ticket médio</span><strong>${money(H.length?rev/H.length:0)}</strong></div>
   <div class="card stat"><span>Itens vendidos</span><strong>${qty}</strong></div>
+  <div class="card stat"><span>📱 Vendido pelo app</span><strong>${money(appRev)}</strong><small>${appN} comanda(s) · ${rev?Math.round(appRev/rev*100):0}% do total</small></div>
   <div class="card stat"><span>Taxa de serviço</span><strong>${money(service)}</strong></div>
   <div class="card stat"><span>Descontos</span><strong class="danger-text">${money(discount)}</strong></div>
   <div class="card stat"><span>Itens cancelados</span><strong class="danger-text">${money(cancelled)}</strong></div></div>
@@ -971,7 +974,7 @@ function pageHistory(){
  const all=getSales('hist',0)||[],rows=all.filter(h=>!q||`${hLabel(h).toLowerCase()} ${(h.customer||'').toLowerCase()} mesa ${h.tableId}`.includes(q)||String(h.tableId)===q||h.orders.some(o=>o.name.toLowerCase().includes(q))||(h.payments||[]).some(p=>p.method.toLowerCase().includes(q)));
  return{title:'Histórico',sub:online()?'Últimas 300 comandas':`${all.length} comanda(s) encerrada(s)`,html:`<div class="card"><div class="section-head"><h2>Comandas encerradas</h2><input id="histSearch" class="search" placeholder="Buscar mesa, produto ou pagamento…" value="${esc(ui.histQ)}" oninput="ui.histQ=this.value;render()"></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Fechamento</th><th>Mesa</th><th class="num">Itens</th><th>Pagamento</th><th class="num">Total</th><th></th></tr></thead><tbody>${rows.slice(0,200).map(h=>`<tr>
- <td>${dt(h.closedAt)}</td><td>${esc(hLabel(h))}${h.customer?`<div class="meta">${esc(h.customer)}</div>`:''}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
+ <td>${dt(h.closedAt)}</td><td>${esc(hLabel(h))}${h.viaApp?' <span class="app-tag">📱 app</span>':''}${h.customer?`<div class="meta">${esc(h.customer)}</div>`:''}</td><td class="num">${sum(h.orders.filter(o=>o.status!=='cancelled'),'qty')}</td>
  <td>${[...new Set((h.payments||[]).map(p=>p.method))].join(' + ')}</td><td class="num"><strong>${money(h.total)}</strong></td>
  <td class="num"><button class="btn sm ghost" onclick="modal={type:'receipt',id:'${h.id}'};render()">Detalhes</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${getSales('hist',0)===null?'Carregando…':all.length?'Nada encontrado.':'Ainda não há mesas encerradas.'}</div>`}</div>`};
 }
@@ -1025,7 +1028,7 @@ function resetDemo(){askConfirm(online()?'Zerar restaurante':'Restaurar demonstr
 function printHTML(html){$('#print').innerHTML=html;window.print()}
 function printRecord(id){
  const h=findRecord(id);if(!h)return;
- printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">${esc(hLabel(h))} · ${dt(h.closedAt)}</div>${h.address?`<div>Entrega: ${esc(h.address)}</div>`:''}${h.customer?`<div class="c">Cliente: ${esc(h.customer)}</div>`:''}<div class="c" style="display:none"></div><hr>
+ printHTML(`<h3>${esc(state.settings.restaurant)}</h3><div class="c">${esc(hLabel(h))} · ${dt(h.closedAt)}</div>${h.viaApp?'<div class="c">*** PEDIDO FEITO PELO APP ***</div>':''}${h.address?`<div>Entrega: ${esc(h.address)}</div>`:''}${h.customer?`<div class="c">Cliente: ${esc(h.customer)}</div>`:''}<div class="c" style="display:none"></div><hr>
  ${h.orders.filter(o=>o.status!=='cancelled').map(o=>`<div class="l"><span>${o.qty}x ${esc(o.name)}</span><span>${money(o.price*o.qty)}</span></div>${o.note?`<div>  (${esc(o.note)})</div>`:''}`).join('')}<hr>
  <div class="l"><span>Subtotal</span><span>${money(h.subtotal??h.total)}</span></div>${h.service?`<div class="l"><span>Serviço</span><span>${money(h.service)}</span></div>`:''}${h.discount?`<div class="l"><span>Desconto</span><span>-${money(h.discount)}</span></div>`:''}
  <div class="l"><b>TOTAL</b><b>${money(h.total)}</b></div>${(h.payments||[]).map(p=>`<div class="l"><span>${esc(p.method)}</span><span>${money(p.received||p.amount)}</span></div>`).join('')}${h.change?`<div class="l"><span>Troco</span><span>${money(h.change)}</span></div>`:''}
@@ -1067,7 +1070,7 @@ function renderModal(){
    <div class="products">${prods.length?prods.map(p=>{const out=p.track&&p.stock<1,low=p.track&&p.stock<=p.min;return `<button class="product-pick ${low?'low':''}" onclick="addProduct('${p.id}')" ${out?'disabled':''}>${p.photo?`<img class="pick-img" src="${esc(p.photo)}" alt="" loading="lazy">`:''}<strong>${esc(p.name)}</strong><span class="stk">${p.track?(out?'Esgotado':`${p.stock} em estoque`):esc(p.category)}</span><span class="price">${money(p.price)}</span></button>`}).join(''):'<div class="empty" style="grid-column:1/-1">Nenhum produto encontrado</div>'}</div>
   </div><div>
    <div class="cart" id="cartBox"><div class="row between"><h3 style="margin:0">Comanda</h3>${t.status==='busy'?`<div class="row" style="gap:4px">${icon('users')}<div class="qty"><button onclick="setPeople(-1)" aria-label="Menos pessoas">−</button><b>${t.people||1}</b><button onclick="setPeople(1)" aria-label="Mais pessoas">+</button></div></div>`:''}</div>
-   ${act.length?act.map(o=>`<div class="cart-row"><div><strong>${esc(o.name)}</strong><div class="meta">${money(o.price)} un. · ${money(o.price*o.qty)}</div>${o.note?`<div class="note">“${esc(o.note)}”</div>`:''}</div>
+   ${act.length?act.map(o=>`<div class="cart-row"><div><strong>${esc(o.name)}</strong>${o.src==='app'?' <span class="app-tag" title="Pedido feito pelo cliente no app">📱 app</span>':''}<div class="meta">${money(o.price)} un. · ${money(o.price*o.qty)}</div>${o.note?`<div class="note">“${esc(o.note)}”</div>`:''}</div>
     <div class="qty"><button onclick="changeQty('${o.id}',-1)" aria-label="Diminuir">−</button><b>${o.qty}</b><button onclick="changeQty('${o.id}',1)" aria-label="Aumentar">+</button></div>
     <div class="row" style="gap:0"><button class="icon-btn" title="Observação" onclick="editItemNote('${o.id}')">${icon('note')}</button><button class="icon-btn" title="Cancelar item" onclick="cancelItem('${o.id}')">${icon('trash')}</button></div></div>`).join(''):'<div class="empty">Nenhum item lançado</div>'}
    <div class="total-row" style="margin-top:8px"><span>Subtotal</span><strong>${money(sub)}</strong></div>
@@ -1114,7 +1117,7 @@ function renderModal(){
  }
  if(m.type==='receipt'){
   const h=findRecord(m.id);if(!h){modal=null;return''}
-  return back(`${head(`Comanda · ${esc(hLabel(h))}${h.customer?' · '+esc(h.customer):''}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
+  return back(`${head(`Comanda · ${esc(hLabel(h))}${h.viaApp?' · 📱 Pedido pelo app':''}${h.customer?' · '+esc(h.customer):''}`,`${dt(h.openedAt)} até ${dt(h.closedAt)} · ${esc(h.by||'')}`)}
   ${h.orders.map(o=>`<div class="total-row ${o.status==='cancelled'?'danger-text':''}"><span>${o.qty}× ${esc(o.name)}${o.note?` <span class="meta">“${esc(o.note)}”</span>`:''}${o.status==='cancelled'?' <span class="badge cancel">cancelado</span>':''}</span><strong style="${o.status==='cancelled'?'text-decoration:line-through':''}">${money(o.price*o.qty)}</strong></div>`).join('')}
   <div class="total-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Subtotal</span><strong>${money(h.subtotal??h.total)}</strong></div>
   ${h.service?`<div class="total-row"><span>Taxa de serviço</span><strong>${money(h.service)}</strong></div>`:''}${h.discount?`<div class="total-row"><span>Desconto</span><strong class="danger-text">− ${money(h.discount)}</strong></div>`:''}
