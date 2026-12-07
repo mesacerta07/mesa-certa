@@ -101,6 +101,10 @@ tbody tr:hover{background:#fafcfb}.table-wrap{overflow:auto}
 .pay-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .pay-quick button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:12px 6px;font-weight:700}
 .pay-quick button:hover:not(:disabled){border-color:var(--green3);background:var(--mint)}
+.split-row.on{background:var(--mint);border-radius:10px}.split-row .qty b{min-width:38px;text-align:center}
+.cust-info{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--mint);font-size:13px;line-height:1.45}
+.paid-parts{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--mint);font-size:13px;color:var(--green2);font-weight:600}
+.rank td:first-child{font-size:18px;width:44px}.star-tag{font-size:11px;font-weight:700;color:#8a5a14;background:var(--amber-bg);border-radius:20px;padding:2px 8px;margin-left:6px;white-space:nowrap}
 .pay-entry{display:flex;align-items:center;justify-content:space-between;background:var(--mint);border-radius:10px;padding:8px 12px;margin-top:6px}
 .remaining{border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
 .remaining.due{background:var(--amber-bg);color:#7a5210}.remaining.done{background:#e3f3ec;color:#21705a}
@@ -247,6 +251,7 @@ const ICONS={
  admin:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
  pedidos:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/><path d="M9 7h6M9 11h4"/>',
  equipe:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+ clientes:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'
 };
 const icon=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -370,7 +375,7 @@ async function poll(){
   if(sync.status==='error')setSync('ok');
  }catch(e){if(e.offline)setSync('error')}
 }
-const FORM_MODALS=['product','stock','openCash','movement','closeCash','transfer','pin','profile'];
+const FORM_MODALS=['customer','product','stock','openCash','movement','closeCash','transfer','pin','profile'];
 function softRender(){if(dialog||(modal&&FORM_MODALS.includes(modal.type))){sync.pendingRender=true;return}render()}
 function setSync(s){sync.status=s;const e=$('#syncPill');if(e){e.className='sync-pill '+s;e.textContent={ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[s]}}
 /* mescla de 3 vias: base = última versão do servidor que este aparelho conhece */
@@ -398,7 +403,7 @@ function merge3(b,l,r){
  return l;
 }
 function sanitize(s){
- (s.tables||[]).forEach(t=>{const act=(t.orders||[]).filter(o=>o.status!=='cancelled');if(t.status==='free'&&act.length){t.status='busy';t.openedAt=t.openedAt||now()}});
+ (s.tables||[]).forEach(t=>{const act=(t.orders||[]).filter(o=>o.status!=='cancelled'&&o.status!=='paid');if(t.status==='free'&&act.length){t.status='busy';t.openedAt=t.openedAt||now()}});
  s.tables&&s.tables.sort((a,b)=>a.id-b.id);return s;
 }
 /* vendas: registro permanente na tabela sales */
@@ -795,14 +800,14 @@ const isAdmin=()=>online()?me?.role==='admin':state.role==='admin';
 const roleLabel=()=>isAdmin()?'Proprietário':'Garçom';
 const roleName=()=>online()?(me?.name||me?.email||roleLabel()):roleLabel();
 const cashOpen=()=>!!(state.cash&&state.cash.status==='open');
-const activeOrders=t=>t.orders.filter(o=>o.status!=='cancelled');
+const activeOrders=t=>t.orders.filter(o=>o.status!=='cancelled'&&o.status!=='paid');
 const tableTotal=t=>r2(sum(activeOrders(t).map(o=>o.price*o.qty)));
 const categories=()=>[...new Set(state.products.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 function toast(msg,kind){const e=document.createElement('div');e.className='toast'+(kind==='err'?' err':'');e.textContent=msg;const box=$('#toasts');box.append(e);while(box.children.length>2)box.firstChild.remove();setTimeout(()=>e.remove(),2200)}
 function logStock(p,delta,reason){if(!delta)return;state.stockLog.unshift({id:uid(),productId:p.id,name:p.name,delta,reason,at:now(),by:roleName()});state.stockLog=state.stockLog.slice(0,150)}
 
 /* ================= layout ================= */
-const NAV_ALL=[['admin','Aprovações',4],['mesas','Mesas'],['pedidos','Pedidos online',3],['catalogo','Cardápio'],['estoque','Estoque'],['caixa','Caixa',1],['relatorios','Relatórios',1],['historico','Histórico'],['equipe','Equipe',2],['config','Ajustes',1]];
+const NAV_ALL=[['admin','Aprovações',4],['mesas','Mesas'],['pedidos','Pedidos online',3],['catalogo','Cardápio'],['estoque','Estoque'],['caixa','Caixa',1],['relatorios','Relatórios',1],['historico','Histórico'],['clientes','Clientes'],['equipe','Equipe',2],['config','Ajustes',1]];
 const navItems=()=>NAV_ALL.filter(([k,l,o])=>!o||(o===4?!!me?.super:o===3?online():(isAdmin()&&(o===1||online()))));
 function layout(content,title,sub){
  const busy=state.tables.filter(t=>t.status==='busy').length,low=lowStock().length;
@@ -835,7 +840,7 @@ function render(){
  if(!navItems().some(n=>n[0]===view))view='mesas';
  const a=document.activeElement,fid=a&&a.id;let ss=null,se=null;try{ss=a.selectionStart;se=a.selectionEnd}catch{}
  const mKey=modal?modal.type+':'+(modal.id??''):'',mScroll=$('.modal')?.scrollTop,pScroll=$('.products')?.scrollTop;
- const pages={mesas:pageTables,catalogo:pageCatalog,estoque:pageStock,caixa:pageCash,relatorios:pageReports,historico:pageHistory,pedidos:pageOnline,admin:pageAdmin,equipe:pageTeam,config:pageConfig};
+ const pages={mesas:pageTables,catalogo:pageCatalog,estoque:pageStock,caixa:pageCash,relatorios:pageReports,historico:pageHistory,pedidos:pageOnline,admin:pageAdmin,equipe:pageTeam,config:pageConfig,clientes:pageCustomers};
  const {html,title,sub}=(pages[view]||pageTables)();
  $('#app').innerHTML=layout(html,title,sub);
  const backs=document.querySelectorAll('.modal-back');if(mKey&&mKey!==lastModalKey&&backs[0])backs[0].classList.add('anim');if(dialog&&!lastDialog&&backs.length)backs[backs.length-1].classList.add('anim');lastDialog=!!dialog;
@@ -871,7 +876,7 @@ function pageTables(){
  ${list.length?`<div class="grid tables">${list.map(t=>{const b=t.status==='busy',isLate=b&&mins(t.openedAt)>=late,n=sum(activeOrders(t),'qty');
   return `<button class="card table-card ${b?'busy':''} ${isLate?'late':''}" onclick="openTable(${t.id})">
   <div class="row between" style="width:100%"><h3>${esc(tableName(t.id))}</h3><span class="badge ${isLate?'late':b?'busy':'free'}">${b?(isLate?'Demorada':'Ocupada'):'Livre'}</span></div>
-  ${b&&viaApp(t)?'<span class="app-badge">📱 Pelo app</span>':''}${b&&t.customer?`<div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer)}</div>`:''}${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
+  ${b&&viaApp(t)?'<span class="app-badge">📱 Pelo app</span>':''}${b&&t.customer?`<div style="margin-top:4px;font-weight:650;color:var(--green2)">${t.customerId?'⭐':'👤'} ${esc(t.customer)}</div>`:''}${b&&(t.paidParts||[]).length?`<div class="meta" style="margin-top:2px">✅ ${t.paidParts.length} já pagou(aram)</div>`:''}${b?`<div class="meta" style="margin-top:6px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span> · ${n} item(ns) · ${t.people||1} pess.</div>${t.notes?`<div class="meta" style="margin-top:4px;color:#8a5a14">✎ ${esc(t.notes.slice(0,40))}${t.notes.length>40?'…':''}</div>`:''}<div class="amount" style="margin-top:auto;padding-top:10px">${money(tableTotal(t))}</div>`
   :`<div class="meta" style="margin-top:auto">Toque para abrir</div>`}</button>`}).join('')}</div>`:`<div class="card empty">Nenhuma mesa neste filtro.</div>`}`};
 }
 function addTable(){if(!isAdmin())return;const next=realTables().reduce((m,t)=>Math.max(m,t.id),0)+1;state.tables.push(freshTable(next));save();render();toast(`Mesa ${next} adicionada`)}
@@ -900,30 +905,33 @@ function cancelItem(oid){
  },true);
 }
 function editItemNote(oid){const t=T(modal.id),o=t.orders.find(x=>x.id===oid);askInput('Observação do item',`${o.qty}× ${o.name}`,o.note,'Ex.: sem cebola, ponto da carne…',v=>{o.note=v.trim();save();render()})}
-let custTimer;function customerInput(v){const t=T(modal.id);t.customer=v.slice(0,60);clearTimeout(custTimer);custTimer=setTimeout(save,400)}
+let custTimer;function customerInput(v){const t=T(modal.id);t.customer=v.slice(0,60);const c=findCust({name:v}),was=t.customerId||null;t.customerId=c?c.id:null;clearTimeout(custTimer);custTimer=setTimeout(save,400);if(was!==t.customerId||(!was&&v.trim().length<=2))render()}
 function renameTable(id){askInput('Nome da mesa','Ex.: Varanda 1, Balcão, Mesa 12. Deixe em branco para o nome padrão.',(state.settings.tableNames||{})[id]||'',`Mesa ${pad(id)}`,v=>{state.settings.tableNames={...(state.settings.tableNames||{})};v=v.trim().slice(0,30);if(v)state.settings.tableNames[id]=v;else delete state.settings.tableNames[id];save();render()})}
 let notesTimer;function noteInput(v){const t=T(modal.id);t.notes=v;clearTimeout(notesTimer);notesTimer=setTimeout(save,300)}
 function setPeople(d){const t=T(modal.id);t.people=Math.max(1,(t.people||1)+d);save();render()}
 function releaseTable(id){const t=T(id);askConfirm(isDel(t)?'Cancelar pedido':'Liberar mesa',isDel(t)?`Cancelar ${tableName(t.id)} sem cobrança?`:`Liberar ${tableName(t.id)} sem cobrança? Não há itens ativos.`,isDel(t)?'Cancelar pedido':'Liberar',()=>{if(isDel(t))state.tables=state.tables.filter(x=>x!==t);else Object.assign(t,freshTable(t.id));modal=null;save();render();toast(`${tableName(t.id)} liberada`)})}
 function doTransfer(){
  const from=T(modal.id),to=T(Number($('#transferTo').value));if(!to)return;
- if(to.status==='free'){Object.assign(to,{status:'busy',openedAt:from.openedAt,notes:from.notes,people:from.people,orders:from.orders})}
- else{to.orders=to.orders.concat(from.orders);to.notes=[to.notes,from.notes].filter(Boolean).join(' | ');to.people=(to.people||1)+(from.people||1);if(new Date(from.openedAt)<new Date(to.openedAt))to.openedAt=from.openedAt}
+ if(to.status==='free'){Object.assign(to,{status:'busy',openedAt:from.openedAt,notes:from.notes,people:from.people,orders:from.orders,customer:from.customer||'',customerId:from.customerId||null,paidParts:from.paidParts||[]})}
+ else{to.orders=to.orders.concat(from.orders);to.notes=[to.notes,from.notes].filter(Boolean).join(' | ');to.people=(to.people||1)+(from.people||1);to.paidParts=(to.paidParts||[]).concat(from.paidParts||[]);if(!to.customer&&from.customer){to.customer=from.customer;to.customerId=from.customerId||null}if(new Date(from.openedAt)<new Date(to.openedAt))to.openedAt=from.openedAt}
  Object.assign(from,freshTable(from.id));save();modal={type:'table',id:to.id,q:'',cat:''};render();toast(`Comanda transferida para a mesa ${to.id}`);
 }
 
 /* ================= pagamento ================= */
+function selSub(t,pay){return r2(sum(activeOrders(t).map(o=>o.price*Math.min(o.qty,(pay.sel||{})[o.id]||0))))}
+const newPay=t=>({service:(Number(state.settings.serviceFee)||0)>0&&!isDel(t),discount:0,entries:[],method:'Pix',draft:null,people:t.people||1,mode:'all',sel:{},payer:''});
 function bill(t,pay){
- const sub=tableTotal(t),service=pay&&pay.service?r2(sub*(Number(state.settings.serviceFee)||0)/100):0;
+ const sub=pay&&pay.mode==='items'?selSub(t,pay):tableTotal(t),service=pay&&pay.service?r2(sub*(Number(state.settings.serviceFee)||0)/100):0;
  const discount=Math.min(r2(pay?pay.discount:0),r2(sub+service)),total=r2(sub+service-discount),paid=r2(sum(pay?pay.entries:[],'amount'));
  return{sub,service,discount,total,paid,remaining:r2(total-paid),change:r2(sum(pay?pay.entries:[],'change'))};
 }
 function beginClose(id){
  if(!cashOpen())return toast(isAdmin()?'Abra o caixa antes de receber':'Peça ao administrador para abrir o caixa','err');
- modal={type:'payment',id,pay:{service:(Number(state.settings.serviceFee)||0)>0&&!isDel(T(id)),discount:0,entries:[],method:'Pix',draft:null,people:T(id).people||1}};render();
+ modal={type:'payment',id,pay:newPay(T(id))};render();
 }
 function addPay(method,raw){
  const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
+ if(pay.mode==='items'&&!(b.sub>0))return toast('Marque primeiro os itens dessa pessoa','err');
  if(b.remaining<=0)return toast('A conta já está quitada');
  const v=raw==null||raw===''?b.remaining:r2(parseMoney(raw));
  if(!(v>0))return toast('Informe um valor válido','err');
@@ -933,11 +941,87 @@ function addPay(method,raw){
 function finishPayment(){
  const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
  if(b.remaining>0.004)return toast('Ainda falta receber '+money(b.remaining),'err');
- const rec={id:uid(),tableId:t.id,label:tableName(t.id),viaApp:viaApp(t),kind:isDel(t)?t.dtype:'mesa',phone:t.phone||'',address:t.address||'',customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders),
+ const rec={id:uid(),group:`${t.id}@${t.openedAt}`,tableId:t.id,label:tableName(t.id)+((t.paidParts||[]).length?' · restante':''),viaApp:viaApp(t),kind:isDel(t)?t.dtype:'mesa',phone:t.phone||'',address:t.address||'',customer:t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:pay.people||t.people||1,orders:clone(t.orders.filter(o=>o.status!=='paid')),
   subtotal:b.sub,service:b.service,discount:b.discount,total:b.total,payments:pay.entries.length?clone(pay.entries):[{method:'Cortesia',amount:0,received:0,change:0}],change:b.change,cashId:state.cash.id,by:roleName()};
  state.history.unshift(rec);if(online())state.history=state.history.slice(0,40);queueSale(rec);
  rec.payments.forEach(e=>state.cash.payments.push({id:uid(),historyId:rec.id,amount:e.amount,method:e.method,at:rec.closedAt}));
- if(isDel(t)){if(t.orderId)api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:'Entregue'}}).catch(()=>{});state.tables=state.tables.filter(x=>x!==t)}else Object.assign(t,freshTable(t.id));save();modal={type:'receipt',id:rec.id};render();toast(`${tableName(rec.tableId)} encerrada`);
+ closeTableSession(t,rec.total);save();modal={type:'receipt',id:rec.id};render();toast(`${tableName(rec.tableId)} encerrada`);
+}
+function closeTableSession(t,amount){
+ amount=r2(amount+sum((t.paidParts||[]).filter(x=>!x.cust),'total'));
+ let c=t.customerId&&CUS().find(x=>x.id===t.customerId);
+ if(!c&&t.phone)c=findCust({phone:t.phone});
+ if(!c&&isDel(t)&&t.phone&&(t.customer||'').trim()){c={id:uid(),name:t.customer.trim().slice(0,60),phone:t.phone,address:t.address||'',notes:'',visits:0,spent:0,created:now(),auto:true};CUS().push(c)}
+ if(c){if(t.address&&!c.address)c.address=t.address;if(t.phone&&!c.phone)c.phone=t.phone;creditCust(c,amount)}
+ if(isDel(t)){if(t.orderId)api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:'Entregue'}}).catch(()=>{});state.tables=state.tables.filter(x=>x!==t)}else Object.assign(t,freshTable(t.id));
+}
+/* cada um paga o seu */
+function payMode(x){const p=modal.pay;if(p.entries.length)return toast('Remova os pagamentos lançados para trocar o modo','err');p.mode=x;p.sel={};p.discount=0;render()}
+function selItem(oid,d){const t=T(modal.id),o=activeOrders(t).find(x=>x.id===oid);if(!o||modal.pay.entries.length)return;const s=modal.pay.sel;s[oid]=Math.max(0,Math.min(o.qty,(s[oid]||0)+d));render()}
+function selAll(on){if(modal.pay.entries.length)return;const s={};if(on)activeOrders(T(modal.id)).forEach(o=>s[o.id]=o.qty);modal.pay.sel=s;render()}
+function finishPartial(){
+ const t=T(modal.id),pay=modal.pay,b=bill(t,pay);
+ if(!(b.sub>0))return toast('Marque os itens dessa pessoa','err');
+ if(b.remaining>0.004)return toast('Ainda falta receber '+money(b.remaining),'err');
+ const picked=[];
+ activeOrders(t).forEach(o=>{const k=Math.min(o.qty,pay.sel[o.id]||0);if(!k)return;picked.push({...clone(o),qty:k});
+  if(k>=o.qty){o.status='paid';o.paidAt=now()}else{o.qty-=k;t.orders.push({...clone(o),id:uid(),qty:k,status:'paid',paidAt:now()})}});
+ const payer=(pay.payer||'').trim().slice(0,60),nPart=(t.paidParts||[]).length+1;
+ const rec={id:uid(),group:`${t.id}@${t.openedAt}`,partial:true,tableId:t.id,label:`${tableName(t.id)} · ${payer||'pessoa '+nPart}`,viaApp:viaApp(t),kind:isDel(t)?t.dtype:'mesa',phone:t.phone||'',address:t.address||'',customer:payer||t.customer||'',openedAt:t.openedAt,closedAt:now(),notes:t.notes,people:1,orders:picked,
+  subtotal:b.sub,service:b.service,discount:b.discount,total:b.total,payments:pay.entries.length?clone(pay.entries):[{method:'Cortesia',amount:0,received:0,change:0}],change:b.change,cashId:state.cash.id,by:roleName()};
+ state.history.unshift(rec);if(online())state.history=state.history.slice(0,40);queueSale(rec);
+ rec.payments.forEach(e=>state.cash.payments.push({id:uid(),historyId:rec.id,amount:e.amount,method:e.method,at:rec.closedAt}));
+ const pc=payer&&findCust({name:payer});if(pc&&pc.id!==t.customerId)creditCust(pc,rec.total);
+ t.paidParts=(t.paidParts||[]).concat({id:rec.id,name:payer||'Pessoa '+nPart,total:rec.total,cust:!!(pc&&pc.id!==t.customerId)});
+ if(!activeOrders(t).length){closeTableSession(t,0);save();modal={type:'receipt',id:rec.id};render();toast(`${tableName(rec.tableId)} encerrada · todos pagaram`);return}
+ save();modal={type:'payment',id:t.id,pay:{...newPay(t),mode:'items'}};render();toast(`${payer||'Pessoa '+nPart} pagou ${money(rec.total)} · falta ${money(tableTotal(t))}`);
+}
+
+/* ================= clientes ================= */
+const CUS=()=>Array.isArray(state.customers)?state.customers:(state.customers=[]);
+const digits=v=>String(v||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+function findCust({name,phone}){const ph=digits(phone),nm=(name||'').trim().toLowerCase();
+ return CUS().find(c=>ph.length>=8&&digits(c.phone).slice(-8)===ph.slice(-8))||(nm?CUS().find(c=>c.name.trim().toLowerCase()===nm):null)||null}
+function creditCust(c,amount){c.visits=(c.visits||0)+1;c.spent=r2((c.spent||0)+(Number(amount)||0));c.last=now()}
+const custDatalist=()=>`<datalist id="custList">${CUS().map(c=>`<option value="${esc(c.name)}">${c.phone?esc(c.phone):''}</option>`).join('')}</datalist>`;
+const bdayToday=c=>{if(!c.birthday)return false;const d=new Date();return c.birthday.replace(/\s/g,'')===`${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+const frequent=c=>(c.visits||0)>=3;
+function custInfo(t){
+ const c=t.customerId&&CUS().find(x=>x.id===t.customerId);
+ if(c)return `<div class="cust-info">⭐ <strong>${esc(c.name)}</strong>${frequent(c)?'<span class="star-tag">Cliente frequente</span>':''}${bdayToday(c)?' 🎂 <b>aniversário hoje!</b>':''}<br>${c.visits||0} visita(s)${isAdmin()&&c.visits?` · média ${money(c.spent/c.visits)}`:''}${c.last?` · última ${new Date(c.last).toLocaleDateString('pt-BR')}`:''}${c.phone?` · 📞 ${esc(c.phone)}`:''}${c.notes?`<div class="note">“${esc(c.notes)}”</div>`:''}</div>`;
+ if((t.customer||'').trim().length>=2)return `<button class="btn ghost sm" style="margin-top:6px" onclick="newCustomerFromTable(${t.id})">⭐ Salvar como cliente frequente</button>`;
+ return '';
+}
+function newCustomerFromTable(id){const t=T(id);modal={type:'customer',id:'',name:t.customer||'',phone:t.phone||'',address:t.address||'',table:id};render()}
+function saveCustomer(){
+ const f=new FormData($('#custForm')),name=(f.get('name')||'').trim().slice(0,60),phone=(f.get('phone')||'').trim().slice(0,20);
+ if(name.length<2)return toast('Digite o nome do cliente','err');
+ let c=modal.id&&CUS().find(x=>x.id===modal.id);
+ const dup=phone&&findCust({phone});if(dup&&dup!==c)return toast(`Já existe um cliente com esse telefone: ${dup.name}`,'err');
+ if(!c){c={id:uid(),visits:0,spent:0,created:now()};CUS().push(c)}
+ Object.assign(c,{name,phone,birthday:(f.get('birthday')||'').trim().slice(0,5),address:(f.get('address')||'').trim().slice(0,160),notes:(f.get('notes')||'').trim().slice(0,300)});
+ const tid=modal.table;if(tid&&T(tid)){const t=T(tid);t.customer=c.name;t.customerId=c.id;modal={type:'table',id:tid,q:'',cat:''}}else modal=null;
+ save();render();toast('Cliente salvo');
+}
+function deleteCustomer(id){if(!isAdmin())return;const c=CUS().find(x=>x.id===id);if(!c)return;askConfirm('Excluir cliente',`Excluir ${c.name} da lista de clientes? As vendas antigas continuam no histórico.`,'Excluir',()=>{state.customers=CUS().filter(x=>x.id!==id);state.tables.forEach(t=>{if(t.customerId===id)t.customerId=null});save();render();toast('Cliente excluído')},true)}
+function seatCustomer(cid,tid){const c=CUS().find(x=>x.id===cid),t=T(tid);if(!c||!t)return;if(t.status==='busy'&&t.customer&&t.customerId!==cid)return toast('Essa mesa já tem cliente','err');
+ t.customer=c.name;t.customerId=c.id;if(t.status==='free'){t.status='busy';t.openedAt=now();t.people=t.people||1}save();modal={type:'table',id:tid,q:'',cat:''};render();toast(`${c.name} na ${tableName(tid)}`)}
+function exportCustomersCSV(){csvDownload([['nome','telefone','aniversário','endereço','visitas','total gasto','última visita','observações'],...CUS().map(c=>[c.name,c.phone||'',c.birthday||'',c.address||'',c.visits||0,brNum(c.spent||0),c.last?new Date(c.last).toLocaleDateString('pt-BR'):'',c.notes||''])],`clientes-${new Date().toISOString().slice(0,10)}.csv`)}
+function pageCustomers(){
+ const q=(ui.custQ||'').trim().toLowerCase(),srt=ui.custSort||'visits',all=CUS();
+ const list=all.filter(c=>!q||`${c.name} ${c.phone||''} ${digits(c.phone)}`.toLowerCase().includes(q)).sort((a,b)=>srt==='az'?a.name.localeCompare(b.name,'pt-BR'):srt==='recent'?new Date(b.last||b.created||0)-new Date(a.last||a.created||0):(b.visits||0)-(a.visits||0)||(b.spent||0)-(a.spent||0));
+ const freq=all.filter(frequent).length,bd=all.filter(bdayToday);
+ return{title:'Clientes',sub:`${all.length} cliente(s) salvo(s)`,html:`
+ <div class="grid stats"><div class="card stat"><span>Clientes salvos</span><strong>${all.length}</strong></div><div class="card stat"><span>⭐ Frequentes (3+ visitas)</span><strong>${freq}</strong></div>
+ <div class="card stat"><span>🎂 Aniversário hoje</span><strong>${bd.length}</strong>${bd.length?`<small>${esc(bd.map(c=>c.name).join(', ').slice(0,60))}</small>`:''}</div></div>
+ <div class="card"><div class="section-head"><div class="chips">${[['visits','Mais frequentes'],['recent','Recentes'],['az','A–Z']].map(([k,l])=>`<button class="chip ${srt===k?'on':''}" onclick="ui.custSort='${k}';render()">${l}</button>`).join('')}</div>
+ <div class="actions"><input id="custSearch" class="search" placeholder="Buscar nome ou telefone…" value="${esc(ui.custQ||'')}" oninput="ui.custQ=this.value;render()">${isAdmin()&&all.length?`<button class="btn ghost" onclick="exportCustomersCSV()">⬇️ Planilha</button>`:''}<button class="btn primary" onclick="modal={type:'customer',id:''};render()">+ Cliente</button></div></div>
+ ${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Telefone</th><th class="num">Visitas</th>${isAdmin()?'<th class="num">Total gasto</th>':''}<th>Última visita</th><th></th></tr></thead><tbody>${list.map(c=>`<tr>
+  <td><strong>${esc(c.name)}</strong>${frequent(c)?'<span class="star-tag">⭐ Frequente</span>':''}${bdayToday(c)?' 🎂':''}${c.notes?`<div class="meta">${esc(c.notes.slice(0,70))}</div>`:''}</td>
+  <td>${c.phone?`${esc(c.phone)} · <a href="${waLink(c.phone,`Olá ${c.name.split(' ')[0]}! Aqui é do ${state.settings.restaurant}.`)}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="meta">—</span>'}</td>
+  <td class="num">${c.visits||0}</td>${isAdmin()?`<td class="num">${money(c.spent||0)}</td>`:''}<td>${c.last?new Date(c.last).toLocaleDateString('pt-BR'):'<span class="meta">—</span>'}</td>
+  <td class="num" style="white-space:nowrap"><button class="btn sm secondary" onclick="modal={type:'seat',id:'${c.id}'};render()">Abrir mesa</button> <button class="btn sm ghost" onclick="modal={type:'customer',id:'${c.id}'};render()">Editar</button>${isAdmin()?` <button class="icon-btn" title="Excluir" onclick="deleteCustomer('${c.id}')">${icon('trash')}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
+ :`<div class="empty">${all.length?'Nenhum cliente encontrado.':'Nenhum cliente salvo ainda. Toque em <b>+ Cliente</b>, ou escreva o nome do cliente na mesa e toque em <b>⭐ Salvar como cliente frequente</b>. Clientes de entrega com telefone são salvos sozinhos.'}</div>`}</div>`};
 }
 
 /* ================= cardápio ================= */
@@ -1063,6 +1147,7 @@ function closeCash(){
 
 /* ================= relatórios ================= */
 const PERIODS=[['today','Hoje'],['7','7 dias'],['30','30 dias'],['all','Tudo']];
+function waiterOf(o){const b=(o.by||'').trim();if(!b||b==='Sistema')return null;const m=b.match(/aceito por (.+)$/);return m?m[1].trim():b}
 function periodStart(p){if(p==='all')return 0;const d=new Date();d.setHours(0,0,0,0);if(p!=='today')d.setDate(d.getDate()-Number(p)+1);return d.getTime()}
 function pageReports(){
  const start=periodStart(ui.period),H=getSales('rep:'+ui.period,start);
@@ -1073,20 +1158,25 @@ function pageReports(){
   h.orders.forEach(o=>{const v=o.price*o.qty;if(o.status==='cancelled'){cancelled+=v;return}qty+=o.qty;
    const it=items[o.name]||(items[o.name]={q:0,v:0});it.q+=o.qty;it.v+=v;const cat=P(o.productId)?.category||'Outros';cats[cat]=(cats[cat]||0)+v})});
  const top=Object.entries(items).sort((a,b)=>b[1].v-a[1].v).slice(0,10),maxTop=top[0]?.[1].v||1;
+ const nC=new Set(H.map(h=>h.group||h.id)).size,rk={},R=k=>rk[k]||(rk[k]={items:0,value:0,closed:0,app:0});
+ H.forEach(h=>{if(h.by)R(h.by).closed++;h.orders.forEach(o=>{if(o.status==='cancelled')return;const w=waiterOf(o);if(!w)return;const r=R(w);r.items+=o.qty;r.value+=o.price*o.qty;if(o.src==='app')r.app+=o.qty})});
+ const rank=Object.entries(rk).sort((a,b)=>b[1].value-a[1].value||b[1].items-a[1].items);
  const catE=Object.entries(cats).sort((a,b)=>b[1]-a[1]),maxCat=catE[0]?.[1]||1;
  const used=hours.map((v,i)=>[i,v]).filter(x=>x[1]>0),hMin=used.length?Math.min(...used.map(x=>x[0])):11,hMax0=used.length?Math.max(...used.map(x=>x[0])):23,hMax=Math.min(23,Math.max(hMax0,hMin+7)),maxH=Math.max(...hours,1);
  const bars=(arr,max,fmt)=>arr.map(([k,v])=>`<div class="bar-row"><span title="${esc(k)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><strong>${fmt(k,v)}</strong></div>`).join('');
  return{title:'Relatórios',sub:'Baseado nas comandas encerradas',html:`<div class="section-head"><div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${ui.period===k?'on':''}" onclick="ui.period='${k}';render()">${l}</button>`).join('')}</div></div>
  <div class="grid stats">
   <div class="card stat"><span>Faturamento</span><strong>${money(rev)}</strong></div>
-  <div class="card stat"><span>Comandas</span><strong>${H.length}</strong></div>
-  <div class="card stat"><span>Ticket médio</span><strong>${money(H.length?rev/H.length:0)}</strong></div>
+  <div class="card stat"><span>Comandas</span><strong>${nC}</strong></div>
+  <div class="card stat"><span>Ticket médio</span><strong>${money(nC?rev/nC:0)}</strong></div>
   <div class="card stat"><span>Itens vendidos</span><strong>${qty}</strong></div>
   <div class="card stat"><span>📱 Vendido pelo app</span><strong>${money(appRev)}</strong><small>${appN} comanda(s) · ${rev?Math.round(appRev/rev*100):0}% do total</small></div>
   <div class="card stat"><span>Taxa de serviço</span><strong>${money(service)}</strong></div>
   <div class="card stat"><span>Descontos</span><strong class="danger-text">${money(discount)}</strong></div>
   <div class="card stat"><span>Itens cancelados</span><strong class="danger-text">${money(cancelled)}</strong></div></div>
- ${H.length?`<div class="split"><div class="card"><h2>Produtos mais vendidos</h2>${bars(top.map(([k,v])=>[k,v.v]),maxTop,(k)=>`${items[k].q}× · ${money(items[k].v)}`)}</div>
+ ${rank.length?`<div class="card" style="margin-top:16px"><h2>🏆 Ranking da equipe</h2><p class="meta" style="margin:-4px 0 10px">Quem lançou mais pedidos no período. Pedido feito pelo cliente no app conta para quem aceitou.</p>
+ <div class="table-wrap"><table class="rank"><thead><tr><th></th><th>Nome</th><th class="num">Itens lançados</th><th class="num">Valor lançado</th><th class="num">Contas recebidas</th></tr></thead><tbody>${rank.map(([k,v],i)=>`<tr><td>${['🥇','🥈','🥉'][i]||`<span class="meta">${i+1}º</span>`}</td><td><strong>${esc(k)}</strong>${v.app?`<div class="meta">📱 ${v.app} item(ns) do app</div>`:''}</td><td class="num">${v.items}</td><td class="num"><strong>${money(v.value)}</strong></td><td class="num">${v.closed}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+ ${H.length?`<div class="split" style="margin-top:16px"><div class="card"><h2>Produtos mais vendidos</h2>${bars(top.map(([k,v])=>[k,v.v]),maxTop,(k)=>`${items[k].q}× · ${money(items[k].v)}`)}</div>
  <div class="card"><h2>Vendas por categoria</h2>${bars(catE,maxCat,(k,v)=>money(v))}<h2 style="margin-top:20px">Formas de pagamento</h2>${bars(Object.entries(methods).sort((a,b)=>b[1]-a[1]),Math.max(...Object.values(methods),1),(k,v)=>money(v))}</div></div>
  <div class="card" style="margin-top:16px"><h2>Faturamento por horário de fechamento</h2><div class="hours">${hours.slice(hMin,hMax+1).map((v,i)=>`<div class="h" title="${pad(i+hMin)}h · ${money(v)}"><i style="height:${v/maxH*100}%"></i><span>${pad(i+hMin)}h</span></div>`).join('')}</div></div>`
  :`<div class="card empty">Nenhuma comanda encerrada neste período.</div>`}`};
@@ -1241,14 +1331,15 @@ function renderModal(){
    ${act.length?act.map(o=>`<div class="cart-row"><div><strong>${esc(o.name)}</strong>${o.src==='app'?' <span class="app-tag" title="Pedido feito pelo cliente no app">📱 app</span>':''}<div class="meta">${money(o.price)} un. · ${money(o.price*o.qty)}</div>${o.note?`<div class="note">“${esc(o.note)}”</div>`:''}</div>
     <div class="qty"><button onclick="changeQty('${o.id}',-1)" aria-label="Diminuir">−</button><b>${o.qty}</b><button onclick="changeQty('${o.id}',1)" aria-label="Aumentar">+</button></div>
     <div class="row" style="gap:0"><button class="icon-btn" title="Observação" onclick="editItemNote('${o.id}')">${icon('note')}</button><button class="icon-btn" title="Cancelar item" onclick="cancelItem('${o.id}')">${icon('trash')}</button></div></div>`).join(''):'<div class="empty">Nenhum item lançado</div>'}
-   <div class="total-row" style="margin-top:8px"><span>Subtotal</span><strong>${money(sub)}</strong></div>
+   ${(t.paidParts||[]).length?`<div class="paid-parts">✅ Já pagaram: ${t.paidParts.map(x=>`${esc(x.name)} ${money(x.total)}`).join(' · ')}</div>`:''}
+   <div class="total-row" style="margin-top:8px"><span>${(t.paidParts||[]).length?'Falta pagar':'Subtotal'}</span><strong>${money(sub)}</strong></div>
    ${fee?`<div class="total-row muted"><span>Serviço ${fee}% (opcional)</span><span>${money(svc)}</span></div>`:''}
    <div class="total-row grand"><span>Total</span><span>${money(sub+svc)}</span></div>
    ${(t.people||1)>1&&act.length?`<div class="total-row muted"><span>Por pessoa (${t.people})</span><span>${money((sub+svc)/t.people)}</span></div>`:''}</div>
    ${isDel(t)?`<div class="card del-info"><div class="row between"><strong>${t.dtype==='retirada'?'🏃 Retirada no local':'🛵 Entrega'}</strong><span class="badge ${t.progress?'ok':'busy'}">${esc(t.progress||'Em preparo')}</span></div>
     ${t.phone?`<div style="margin-top:6px">📞 ${esc(t.phone)} · <a href="${waLink(t.phone,`Olá ${t.customer||''}! Aqui é do ${state.settings.restaurant}.`)}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}${t.address?`<div style="margin-top:4px">📍 ${esc(t.address)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.address)}" target="_blank" rel="noopener">Mapa</a></div>`:''}
     <div class="actions" style="margin-top:10px">${t.dtype==='retirada'?`<button class="btn sm secondary" onclick="setProgress(${t.id},'Pronto para retirar')">✅ Pronto para retirar</button>`:`<button class="btn sm secondary" onclick="setProgress(${t.id},'Saiu para entrega')">🛵 Saiu para entrega</button>`}</div></div>`:''}
-   <div class="field" style="margin-top:12px"><label for="tableCustomer">Nome do cliente <span class="meta">(opcional)</span></label><input id="tableCustomer" class="input" maxlength="60" placeholder="Ex.: João, família Silva…" value="${esc(t.customer||'')}" oninput="customerInput(this.value)"></div>
+   <div class="field" style="margin-top:12px"><label for="tableCustomer">Nome do cliente <span class="meta">(opcional)</span></label><input id="tableCustomer" class="input" list="custList" maxlength="60" placeholder="Ex.: João, família Silva…" value="${esc(t.customer||'')}" oninput="customerInput(this.value)" autocomplete="off">${custDatalist()}${custInfo(t)}</div>
    ${!isDel(t)&&online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost sm" style="margin-top:10px" onclick="modal={type:'shareTable',id:${t.id},back:'table'};render()">📱 Enviar cardápio para o cliente pedir</button>`:''}
    ${t.status==='busy'?`<div class="field" style="margin-top:12px"><label for="tableNotes">Anotações da mesa <span class="meta">(salvas automaticamente)</span></label><textarea id="tableNotes" placeholder="Ex.: aniversário, alergia, cliente aguardando…" oninput="noteInput(this.value)">${esc(t.notes)}</textarea></div>
    <div class="actions" style="margin-top:12px">${isDel(t)?'':`<button class="btn ghost sm" onclick="modal={type:'transfer',id:${t.id}};render()">${icon('swap')} Transferir</button>`}${act.length?`<button class="btn ghost sm" onclick="printPreBill(${t.id})">${icon('print')} Pré-conta</button>`:''}${!act.length?`<button class="btn ghost sm" onclick="releaseTable(${t.id})">${isDel(t)?'Cancelar pedido':'Liberar mesa'}</button>`:''}</div>
@@ -1262,26 +1353,55 @@ function renderModal(){
   <div class="actions" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost" onclick="modal={type:'table',id:${t.id}};render()">Voltar</button><button class="btn primary" onclick="doTransfer()">Transferir</button></div>`,'sm',`modal={type:'table',id:${t.id}};render()`);
  }
  if(m.type==='payment'){
-  const t=T(m.id),p=m.pay,b=bill(t,p),fee=Number(state.settings.serviceFee)||0,closeFn=`modal={type:'table',id:${t.id}};render()`;
-  return back(`${head(`Receber · ${esc(tableName(t.id))}${t.customer?' · '+esc(t.customer):''}`,`${sum(activeOrders(t),'qty')} item(ns) · aberta há ${elapsed(t.openedAt)}`,closeFn)}
+  const t=T(m.id);if(!t){modal=null;return''}
+  const p=m.pay,b=bill(t,p),fee=Number(state.settings.serviceFee)||0,closeFn=`modal={type:'table',id:${t.id}};render()`,items=p.mode==='items',act=activeOrders(t),locked=p.entries.length>0,parts=t.paidParts||[];
+  const allSel=items&&act.every(o=>(p.sel[o.id]||0)>=o.qty);
+  return back(`${head(`Receber · ${esc(tableName(t.id))}${t.customer?' · '+esc(t.customer):''}`,`${sum(act,'qty')} item(ns) · aberta há ${elapsed(t.openedAt)}`,closeFn)}
+  <div class="chips" style="margin-bottom:12px"><button class="chip ${!items?'on':''}" onclick="payMode('all')">Conta inteira</button><button class="chip ${items?'on':''}" onclick="payMode('items')">👥 Cada um paga o seu</button></div>
+  ${parts.length?`<div class="paid-parts">✅ Já pagaram: ${parts.map(x=>`${esc(x.name)} ${money(x.total)}`).join(' · ')}</div>`:''}
   <div class="split"><div>
-   <div class="total-row"><span>Subtotal</span><strong>${money(b.sub)}</strong></div>
-   ${fee?`<label class="check" style="margin:6px 0"><input id="paySvc" type="checkbox" ${p.service?'checked':''} ${p.entries.length?'disabled':''} onchange="modal.pay.service=this.checked;render()"> Taxa de serviço ${fee}% <span class="meta" style="margin-left:auto">${money(r2(b.sub*fee/100))}</span></label>`:''}
-   <div class="field" style="margin:8px 0"><label for="payDisc">Desconto (R$)</label><input id="payDisc" type="number" min="0" step="0.01" value="${p.discount||''}" placeholder="0,00" ${p.entries.length?'disabled':''} oninput="modal.pay.discount=Math.max(0,Number(this.value)||0);render()"></div>
-   <div class="total-row grand"><span>Total</span><span>${money(b.total)}</span></div>
-   <div class="row between" style="margin-top:10px"><span class="lbl">Dividir por</span><div class="qty"><button onclick="modal.pay.people=Math.max(1,modal.pay.people-1);render()">−</button><b>${p.people}</b><button onclick="modal.pay.people++;render()">+</button></div></div>
-   ${p.people>1?`<div class="total-row muted"><span>Valor por pessoa</span><strong>${money(b.total/p.people)}</strong></div>`:''}
+   ${items?`<div class="field" style="margin-bottom:8px"><label for="payPayer">Quem está pagando <span class="meta">(opcional)</span></label><input id="payPayer" class="input" list="custList" maxlength="60" placeholder="Ex.: Ana, João…" value="${esc(p.payer||'')}" oninput="modal.pay.payer=this.value" autocomplete="off">${custDatalist()}</div>
+   <div class="lbl" style="margin:6px 0">Toque no + para marcar o que essa pessoa consumiu:</div>
+   ${act.map(o=>{const k=Math.min(o.qty,p.sel[o.id]||0);return `<div class="cart-row split-row ${k?'on':''}"><div><strong>${esc(o.name)}</strong><div class="meta">${o.qty}× ${money(o.price)}${k?` · <b>${money(o.price*k)}</b>`:''}</div></div>
+    <div class="qty"><button ${locked?'disabled':''} onclick="selItem('${o.id}',-1)" aria-label="Menos">−</button><b>${k}/${o.qty}</b><button ${locked?'disabled':''} onclick="selItem('${o.id}',1)" aria-label="Mais">+</button></div></div>`}).join('')}
+   <div class="actions" style="margin:8px 0"><button class="btn sm ghost" ${locked?'disabled':''} onclick="selAll(true)">Marcar tudo</button><button class="btn sm ghost" ${locked?'disabled':''} onclick="selAll(false)">Limpar</button></div>
+   <div class="total-row"><span>Consumo dessa pessoa</span><strong>${money(b.sub)}</strong></div>`
+   :`<div class="total-row"><span>${parts.length?'Falta pagar':'Subtotal'}</span><strong>${money(b.sub)}</strong></div>`}
+   ${fee?`<label class="check" style="margin:6px 0"><input id="paySvc" type="checkbox" ${p.service?'checked':''} ${locked?'disabled':''} onchange="modal.pay.service=this.checked;render()"> Taxa de serviço ${fee}% <span class="meta" style="margin-left:auto">${money(r2(b.sub*fee/100))}</span></label>`:''}
+   <div class="field" style="margin:8px 0"><label for="payDisc">Desconto (R$)</label><input id="payDisc" type="number" min="0" step="0.01" value="${p.discount||''}" placeholder="0,00" ${locked?'disabled':''} oninput="modal.pay.discount=Math.max(0,Number(this.value)||0);render()"></div>
+   <div class="total-row grand"><span>${items?'Essa pessoa paga':'Total'}</span><span>${money(b.total)}</span></div>
+   ${items?'':`<div class="row between" style="margin-top:10px"><span class="lbl">Dividir igual por</span><div class="qty"><button onclick="modal.pay.people=Math.max(1,modal.pay.people-1);render()">−</button><b>${p.people}</b><button onclick="modal.pay.people++;render()">+</button></div></div>
+   ${p.people>1?`<div class="total-row muted"><span>Valor por pessoa</span><strong>${money(b.total/p.people)}</strong></div>`:''}`}
   </div><div>
-   <div class="remaining ${b.remaining>0?'due':'done'}"><span>${b.remaining>0?'Falta receber':'Conta quitada'}</span><span>${money(Math.max(0,b.remaining))}</span></div>
-   ${b.remaining>0?`<div class="lbl" style="margin:12px 0 6px">Receber o restante em:</div><div class="pay-quick">${METHODS.map(x=>`<button onclick="addPay('${x}')">${x}</button>`).join('')}</div>
+   ${items&&!(b.sub>0)?`<div class="remaining due"><span>Marque os itens dessa pessoa</span><span>—</span></div>`:`
+   <div class="remaining ${b.remaining>0?'due':'done'}"><span>${b.remaining>0?'Falta receber':'Pago'}</span><span>${money(Math.max(0,b.remaining))}</span></div>
+   ${b.remaining>0?`<div class="lbl" style="margin:12px 0 6px">Receber ${items?'dessa pessoa':'o restante'} em:</div><div class="pay-quick">${METHODS.map(x=>`<button onclick="addPay('${x}')">${x}</button>`).join('')}</div>
    <div class="lbl" style="margin:14px 0 6px">Ou valor parcial / dinheiro com troco:</div>
    <div class="row"><select id="payMethod" class="input" style="width:auto" onchange="modal.pay.method=this.value">${METHODS.map(x=>`<option ${p.method===x?'selected':''}>${x}</option>`).join('')}</select>
    <input id="payAmount" class="input" type="number" min="0" step="0.01" placeholder="${b.remaining.toFixed(2)}" value="${p.draft??''}" oninput="modal.pay.draft=this.value" onkeydown="if(event.key==='Enter')addPay(modal.pay.method,this.value)">
-   <button class="btn secondary" onclick="addPay(modal.pay.method,$('#payAmount').value)">Adicionar</button></div>`:''}
+   <button class="btn secondary" onclick="addPay(modal.pay.method,$('#payAmount').value)">Adicionar</button></div>`:''}`}
    ${p.entries.map((e,i)=>`<div class="pay-entry"><span><strong>${e.method}</strong> ${money(e.amount)}${e.change?` <span class="meta">(recebido ${money(e.received)} · troco ${money(e.change)})</span>`:''}</span><button class="icon-btn" title="Remover" onclick="modal.pay.entries.splice(${i},1);render()">${icon('trash')}</button></div>`).join('')}
    ${b.change?`<div class="remaining due" style="margin-top:10px"><span>Troco a devolver</span><span>${money(b.change)}</span></div>`:''}
-   <button class="btn primary block" style="margin-top:16px;padding:13px" onclick="finishPayment()" ${b.remaining>0.004?'disabled':''} ${b.remaining<=0?'data-autofocus':''}>Concluir e liberar mesa</button>
+   ${items?`<button class="btn primary block" style="margin-top:16px;padding:13px" onclick="finishPartial()" ${!(b.sub>0)||b.remaining>0.004?'disabled':''}>${allSel?'Concluir e liberar mesa':`Confirmar pagamento ${p.payer?'de '+esc(p.payer):'dessa pessoa'}`}</button>
+   <div class="meta" style="margin-top:8px;text-align:center">O restante continua na mesa para os próximos pagarem.</div>`
+   :`<button class="btn primary block" style="margin-top:16px;padding:13px" onclick="finishPayment()" ${b.remaining>0.004?'disabled':''} ${b.remaining<=0?'data-autofocus':''}>Concluir e liberar mesa</button>`}
   </div></div>`,'wide',closeFn);
+ }
+ if(m.type==='customer'){
+  const c=CUS().find(x=>x.id===m.id)||{name:m.name||'',phone:m.phone||'',address:m.address||'',notes:'',birthday:''},cf=m.table?`modal={type:'table',id:${m.table}};render()`:'modal=null;render()';
+  return back(`${head(m.id?'Editar cliente':'Novo cliente','Clientes salvos aparecem para escolher na mesa e contam as visitas',cf)}<form id="custForm" class="form-grid" onsubmit="event.preventDefault();saveCustomer()">
+  <div class="field full"><label>Nome</label><input name="name" required maxlength="60" value="${esc(c.name)}" data-autofocus></div>
+  <div class="field"><label>Telefone / WhatsApp</label><input name="phone" inputmode="tel" maxlength="20" value="${esc(c.phone||'')}" placeholder="(00) 00000-0000"></div>
+  <div class="field"><label>Aniversário <span class="meta">(dia/mês)</span></label><input name="birthday" maxlength="5" placeholder="25/12" value="${esc(c.birthday||'')}"></div>
+  <div class="field full"><label>Endereço <span class="meta">(para entrega)</span></label><input name="address" maxlength="160" value="${esc(c.address||'')}"></div>
+  <div class="field full"><label>Preferências / observações</label><textarea name="notes" maxlength="300" placeholder="Ex.: gosta da mesa da varanda, cerveja bem gelada, sem cebola…">${esc(c.notes||'')}</textarea></div>
+  <div class="field full"><button class="btn primary">Salvar cliente</button></div></form>`,'sm',cf);
+ }
+ if(m.type==='seat'){
+  const c=CUS().find(x=>x.id===m.id);if(!c){modal=null;return''}
+  const free=realTables().filter(t=>t.status==='free');
+  return back(`${head(`Abrir mesa para ${esc(c.name)}`,'Escolha uma mesa livre')}
+  ${free.length?`<div class="chips">${free.map(t=>`<button class="chip" onclick="seatCustomer('${c.id}',${t.id})">${esc(tableName(t.id))}</button>`).join('')}</div>`:'<div class="empty">Nenhuma mesa livre agora.</div>'}`,'sm');
  }
  if(m.type==='receipt'){
   const h=findRecord(m.id);if(!h){modal=null;return''}
