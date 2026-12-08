@@ -173,6 +173,11 @@ body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{col
 .mi-p .qty{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);background:#fff;border-radius:20px;box-shadow:0 4px 12px #0002;padding:2px}
 .mi-p .badge{position:absolute;left:50%;bottom:6px;transform:translateX(-50%)}
 .cust-wa{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;background:#25a35a;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:30px;padding:10px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 22px #0004}.cust-wa.up{bottom:calc(84px + env(safe-area-inset-bottom));padding:11px}.cust-wa.up span{display:none}
+.zoom-bg{position:fixed;inset:0;z-index:40;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px}
+.zoom-card{position:relative;background:var(--card,#fff);border-radius:18px;overflow:hidden;width:100%;max-width:520px;max-height:92vh;overflow-y:auto}
+.zoom-card img{width:100%;max-height:62vh;object-fit:contain;background:#000;display:block}.zoom-b{padding:16px 18px 18px}.zoom-b strong{font-size:19px}.zoom-b p{margin:6px 0 0;color:var(--muted);line-height:1.45}
+.zoom-x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:24px;font-weight:700;cursor:pointer;z-index:1}
+body.dark .zoom-card{background:#16221e}
 .cust-warn{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--amber-bg);color:#7a4a0c;font-size:14px;font-weight:600}
 .day-pick{display:flex;flex-wrap:wrap;gap:6px}.day-pick label{display:flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line);border-radius:20px;padding:5px 10px;cursor:pointer}
 body.dark .ci,body.dark .top-card{background:#16221e}body.dark .cust-tools{background:var(--cream)}body.dark .mi-p .qty{background:#1b2d27}body.dark .cust-warn{background:#3a2c12;color:#f0c071}
@@ -502,9 +507,17 @@ function custBlock(M){const st=openStatus(M.info||{}),del=cust.kind==='entrega'|
  const min=Number((M.info||{}).minOrder)||0,sub=custTotal();
  if(cust.kind==='entrega'&&min>0&&sub<min)return `Pedido mínimo para entrega: ${money(min)}. Faltam ${money(min-sub)}.`;
  return ''}
+function custZoom(id){cust.zoom=id;render()}
+function custZoomHtml(M){const p=cust.zoom&&M.products.find(x=>x.id===cust.zoom);if(!p)return '';const q=cust.cart[p.id]||0;
+ return `<div class="zoom-bg" onclick="if(event.target===this){cust.zoom=null;render()}"><div class="zoom-card" role="dialog" aria-label="${esc(p.name)}">
+  <button class="zoom-x" onclick="cust.zoom=null;render()" aria-label="Fechar">×</button>
+  ${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}">`:''}
+  <div class="zoom-b"><strong>${esc(p.name)}</strong>${p.description?`<p>${esc(p.description)}</p>`:''}
+  <div class="row between" style="margin-top:10px"><b class="price" style="font-size:20px">${money(p.price)}</b>
+  ${!p.available?'<span class="badge cancel">Esgotado</span>':q?`<div class="qty"><button onclick="custAdd('${p.id}',-1)" aria-label="Menos">−</button><b>${q}</b><button onclick="custAdd('${p.id}',1)" aria-label="Mais">+</button></div>`:`<button class="btn primary" onclick="custAdd('${p.id}',1)">Adicionar</button>`}</div></div></div></div>`}
 function custItemRow(p){const q=cust.cart[p.id]||0;
  return `<div class="mi ${p.available?'':'off'}"><div class="mi-t"><strong>${esc(p.name)}</strong>${p.description?`<span class="mi-d">${esc(p.description)}</span>`:''}<b class="price">${money(p.price)}</b></div>
- <div class="mi-p">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<div class="menu-ph">${esc((p.name||'?')[0])}</div>`}
+ <div class="mi-p">${p.photo?`<img src="${esc(p.photo)}" alt="Ver foto de ${esc(p.name)}" loading="lazy" role="button" tabindex="0" style="cursor:zoom-in" onclick="custZoom('${p.id}')">`:`<div class="menu-ph">${esc((p.name||'?')[0])}</div>`}
  ${!p.available?'<span class="badge cancel">Esgotado</span>':q?`<div class="qty"><button onclick="custAdd('${p.id}',-1)" aria-label="Menos">−</button><b>${q}</b><button onclick="custAdd('${p.id}',1)" aria-label="Mais">+</button></div>`:`<button class="mi-add" onclick="custAdd('${p.id}',1)" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div></div>`}
 function custAdd(id,d){const q=Math.max(0,Math.min(50,(cust.cart[id]||0)+d));if(q)cust.cart[id]=q;else delete cust.cart[id];render()}
 async function custSend(){
@@ -563,11 +576,11 @@ function custRender(){
   :cats.map((c,i)=>{const l=avail.filter(p=>(p.category||'Outros')===c);return l.length?`<h3 class="cat-h" id="cat-${i}">${esc(c)}</h3>${l.map(custItemRow).join('')}`:''}).join('')+(gone.length?`<h3 class="cat-h" id="cat-gone">Esgotados</h3>${gone.map(custItemRow).join('')}`:'');
  return `<div class="cust">${headHtml}<div class="cust-body">
   ${q?'':custInfoCard(M)+custBannerHtml(M)}
-  ${!q&&top.length>=2?`<h3 class="cat-h" style="margin-top:4px">🔥 Mais pedidos</h3><div class="top-row">${top.map(p=>{const n=cust.cart[p.id]||0;return `<div class="top-card">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<div class="menu-ph">${esc(p.name[0])}</div>`}<div class="t"><strong>${esc(p.name)}</strong><div class="row between" style="margin-top:auto"><b class="price">${money(p.price)}</b>${n?`<span class="badge ok">${n}×</span>`:`<button class="btn sm primary" style="padding:4px 10px" onclick="custAdd('${p.id}',1)" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div></div></div>`}).join('')}</div>`:''}
+  ${!q&&top.length>=2?`<h3 class="cat-h" style="margin-top:4px">🔥 Mais pedidos</h3><div class="top-row">${top.map(p=>{const n=cust.cart[p.id]||0;return `<div class="top-card">${p.photo?`<img src="${esc(p.photo)}" alt="Ver foto de ${esc(p.name)}" loading="lazy" style="cursor:zoom-in" onclick="custZoom('${p.id}')">`:`<div class="menu-ph">${esc(p.name[0])}</div>`}<div class="t"><strong>${esc(p.name)}</strong><div class="row between" style="margin-top:auto"><b class="price">${money(p.price)}</b>${n?`<span class="badge ok">${n}×</span>`:`<button class="btn sm primary" style="padding:4px 10px" onclick="custAdd('${p.id}',1)" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div></div></div>`}).join('')}</div>`:''}
   <div class="cust-tools"><input id="custSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(cust.q)}" oninput="cust.q=this.value;render()" autocomplete="off">
   ${q?'':`<div class="chips" style="margin:10px 0 4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${cats.map((c,i)=>avail.some(p=>(p.category||'Outros')===c)?`<button class="chip" onclick="document.getElementById('cat-${i}')?.scrollIntoView({behavior:'smooth',block:'start'})">${esc(c)}</button>`:'').join('')}</div>`}</div>
   ${body}</div>
-  ${custWa(M,!!count)}
+  ${custWa(M,!!count)}${custZoomHtml(M)}
   ${count?`<button class="cust-bar" onclick="cust.view='cart';render();scrollTo(0,0)"><span>Ver pedido · ${count} item(ns)</span><span>${money(custTotal())}</span></button>`:''}</div>`;
 }
 
@@ -1591,7 +1604,7 @@ function renderModal(){
 
 /* ================= eventos globais ================= */
 document.addEventListener('keydown',e=>{
- if(e.key!=='Escape')return;
+ if(e.key!=='Escape')return;if(typeof cust!=='undefined'&&cust&&cust.zoom){cust.zoom=null;render();return}
  if(dialog)return dialogCancel();
  if(modal){if(modal.type==='payment'||modal.type==='transfer')modal={type:'table',id:modal.id,q:'',cat:''};else modal=null;render()}
 });
