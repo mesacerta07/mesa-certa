@@ -490,8 +490,8 @@ function custInfoCard(M){
  const I=M.info||{},st=openStatus(I),D=M.delivery||{},ig=String(I.instagram||'').replace(/^@/,'').replace(/[^\w.]/g,'');
  const stats=D.enabled?`<div class="ci-stats"><div>Entrega<b>${esc(I.eta||'—')}</b></div><div>Taxa<b>${Number(D.fee)>0?money(D.fee):'Grátis'}</b></div><div>Pedido mínimo<b>${Number(I.minOrder)>0?money(I.minOrder):'Sem mínimo'}</b></div></div>`
   :D.pickup&&I.eta?`<div class="ci-stats" style="grid-template-columns:1fr"><div>Tempo de preparo<b>${esc(I.eta)}</b></div></div>`:'';
- if(!st&&!I.address&&!ig&&!stats)return '';
- return `<div class="ci"><div class="ci-row"><div style="min-width:0">${st?`<div class="ci-st ${st.open?'open':'closed'}">● ${esc(st.txt)}</div>`:''}${I.address?`<div class="ci-addr">📍 ${esc(I.address)}</div>`:''}</div>${ig?`<a class="ci-ig" href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>${stats}</div>`;
+ if(!st&&!I.address&&!I.district&&!ig&&!stats)return '';
+ return `<div class="ci"><div class="ci-row"><div style="min-width:0">${st?`<div class="ci-st ${st.open?'open':'closed'}">● ${esc(st.txt)}</div>`:''}${[I.address,I.district,I.city].some(Boolean)?`<div class="ci-addr">📍 ${esc([I.address,I.district,I.city].filter(Boolean).join(' · '))}</div>`:''}</div>${ig?`<a class="ci-ig" href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>${stats}</div>`;
 }
 function custBannerHtml(M){const I=M.info||{};if(!I.banner)return '';const p=I.bannerProduct&&M.products.find(x=>x.id===I.bannerProduct&&x.available);
  return p?`<button class="cust-banner" onclick="custAdd('${p.id}',1);toast('${esc(p.name).replace(/'/g,'')} adicionado ao pedido')" aria-label="Adicionar ${esc(p.name)}"><img src="${esc(I.banner)}" alt=""></button>`:`<div class="cust-banner"><img src="${esc(I.banner)}" alt=""></div>`}
@@ -652,18 +652,25 @@ function menuSettingsCard(){const st=state.settings,cd=(st.closedDays||[]).map(N
  <div class="field"><label>Pedido mínimo para entrega (R$)</label><input name="minOrder" type="number" min="0" step="0.5" value="${st.minOrder||0}"></div>
  <div class="field"><label>WhatsApp do restaurante</label><input name="whatsapp" inputmode="tel" maxlength="20" placeholder="(21) 99999-9999" value="${esc(st.whatsapp||'')}"></div>
  <div class="field"><label>Instagram</label><input name="instagram" maxlength="40" placeholder="@seurestaurante" value="${esc(st.instagram||'')}"></div>
- <div class="field full"><label>Endereço ou bairro</label><input name="address" maxlength="120" placeholder="Ex.: Irajá, Rio de Janeiro" value="${esc(st.address||'')}"></div>
+ <div class="field"><label>CEP da loja</label><div class="row"><input name="cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${esc(st.cep||'')}" onchange="cepFill(this.value)"><button type="button" class="btn sm secondary" onclick="cepFill($('#menuForm').cep.value)">Buscar</button></div></div>
+ <div class="field"><label>Cidade</label><input name="city" maxlength="60" placeholder="Ex.: Rio de Janeiro" value="${esc(st.city||'')}"></div>
+ <div class="field"><label>Bairro</label><input name="district" maxlength="60" placeholder="Ex.: Irajá" value="${esc(st.district||'')}"></div>
+ <div class="field"><label>Endereço (rua e número)</label><input name="address" maxlength="120" placeholder="Ex.: Av. Monsenhor Félix, 500" value="${esc(st.address||'')}"></div>
+ <div class="field full"><label>Bairros onde entrega <span class="meta">(separe por vírgula)</span></label><input name="areas" maxlength="400" placeholder="Ex.: Vista Alegre, Vicente de Carvalho, Colégio" value="${esc((st.deliveryAreas||[]).join(', '))}"><span class="meta">Quem busca por esses bairros no Aqui Pertinho vê a sua loja em "Entrega no seu bairro".</span></div>
  <div class="field full"><label>Banner de promoção</label><div class="cover-prev">${st.banner?`<img src="${esc(st.banner)}" alt="">`:'<span>Sem banner</span>'}</div>
   <div class="actions" style="margin-top:8px"><label class="btn sm secondary" style="cursor:pointer">📷 ${st.banner?'Trocar banner':'Enviar banner'}<input type="file" accept="image/*" hidden onchange="pickBrandImage('banner',this.files[0])"></label>${st.banner?`<button type="button" class="btn sm ghost" onclick="removeBrandImage('banner')">Remover</button>`:''}</div>
   <span class="meta">Uma imagem da promoção da semana (deitada, ex.: 1200×600). Aparece no topo do cardápio.</span></div>
  <div class="field full"><label>Ao tocar no banner, adicionar ao pedido</label><select name="bannerProduct"><option value="">— nada, só mostrar —</option>${state.products.filter(p=>p.active!==false).map(p=>`<option value="${p.id}" ${st.bannerProduct===p.id?'selected':''}>${esc(p.name)} · ${money(p.price)}</option>`).join('')}</select></div>
  <div class="field full"><div class="actions"><button class="btn primary">Salvar</button>${me?.menu_token?`<a class="btn ghost" style="text-decoration:none" href="${menuLink()}" target="_blank" rel="noopener">👀 Ver como o cliente vê</a>`:''}</div></div></form>
  <p class="meta" style="margin-bottom:0">🔥 A seção <strong>Mais pedidos</strong> aparece sozinha, com os produtos que mais venderam nos últimos 30 dias.</p></div>`}
+async function cepFill(v){const c=String(v||'').replace(/\D/g,'');if(c.length!==8)return toast('Digite um CEP com 8 números','err');
+ try{const r=await fetch(`https://viacep.com.br/ws/${c}/json/`).then(x=>x.json());if(r.erro)return toast('CEP não encontrado','err');const f=$('#menuForm');
+  f.city.value=r.localidade||'';f.district.value=r.bairro||'';if(!f.address.value&&r.logradouro)f.address.value=r.logradouro+', ';toast('Endereço preenchido pelo CEP')}catch{toast('Não foi possível consultar o CEP agora','err')}}
 function saveMenuSettings(){
  if(!isAdmin())return;const f=new FormData($('#menuForm')),st=state.settings,o=f.get('openAt')||'',c=f.get('closeAt')||'';
  if((o&&!c)||(!o&&c))return toast('Preencha os dois horários, ou deixe os dois em branco','err');
  Object.assign(st,{openAt:o,closeAt:c,closedDays:DAYS_S.map((_,i)=>f.get('closed'+i)==='on'?i:null).filter(x=>x!==null),eta:(f.get('eta')||'').trim().slice(0,20),minOrder:Math.max(0,r2(Number(f.get('minOrder'))||0)),
-  whatsapp:(f.get('whatsapp')||'').trim().slice(0,20),instagram:(f.get('instagram')||'').trim().slice(0,40),address:(f.get('address')||'').trim().slice(0,120),bannerProduct:f.get('bannerProduct')||''});
+  whatsapp:(f.get('whatsapp')||'').trim().slice(0,20),instagram:(f.get('instagram')||'').trim().slice(0,40),address:(f.get('address')||'').trim().slice(0,120),cep:(f.get('cep')||'').replace(/\D/g,'').slice(0,8),city:(f.get('city')||'').trim().slice(0,60),district:(f.get('district')||'').trim().slice(0,60),deliveryAreas:(f.get('areas')||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).slice(0,40).map(x=>x.slice(0,60)),bannerProduct:f.get('bannerProduct')||''});
  save();render();toast('Cardápio atualizado. O cliente já vê as mudanças.');
 }
 function setProgress(id,p){const t=T(id);t.progress=p;save();render();if(t.orderId&&online())api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:p}}).catch(()=>{});
