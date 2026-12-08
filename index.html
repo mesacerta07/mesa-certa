@@ -153,9 +153,29 @@ body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{col
 .kind-pick{display:grid;gap:10px;margin-top:14px}.kind-pick button{text-align:left;padding:18px;font-size:16px}.kind-pick small{display:block;color:var(--muted);font-weight:500;margin-top:2px}.order-card{margin-bottom:12px;border-left:4px solid var(--amber)}.note{font-size:12px;color:#8a5a14;font-style:italic}
 .qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.qr-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;text-align:center}.qr-item img{width:140px;height:140px}
 .linkish.inline{display:inline;padding:0;font-size:inherit}
-.cust{min-height:100vh;background:var(--cream);padding-bottom:90px}.cust-head{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:14px 16px calc(14px);padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cust{min-height:100vh;background:var(--cream);padding-bottom:90px}.cust-head{position:relative;top:0;z-index:5;background:var(--green);color:#fff;padding:14px 16px calc(14px);padding-top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cust-head h1{margin:0;font-size:19px}.cust-sub{font-size:13px;color:#cfe5dc;margin-top:2px}.cust-sub .linkish{color:#fff}
 .cust-body{max-width:760px;margin:auto;padding:16px}.cust-body h2{margin:6px 0;font-size:18px}
+.ci{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:12px}
+.ci-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.ci-st{font-weight:700;font-size:14px}.ci-st.open{color:#1f8a4c}.ci-st.closed{color:#c0392b}
+.ci-addr{font-size:13px;color:var(--muted);margin-top:2px}.ci-ig{font-size:13px;font-weight:700;color:var(--green2);text-decoration:none;white-space:nowrap}
+.ci-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;border:1px solid var(--line);border-radius:12px}
+.ci-stats>div{padding:8px 6px;text-align:center;font-size:12px;color:var(--muted)}.ci-stats>div+div{border-left:1px solid var(--line)}.ci-stats b{display:block;font-size:14px;color:var(--ink)}
+.cust-banner{display:block;width:100%;padding:0;border:0;background:none;border-radius:16px;overflow:hidden;margin-bottom:14px;box-shadow:var(--shadow)}.cust-banner img{width:100%;display:block;max-height:340px;object-fit:cover}
+.top-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 6px}.top-card{flex:none;width:140px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.top-card img,.top-card .menu-ph{width:140px;height:100px;min-height:0;object-fit:cover}.top-card div.t{padding:8px 10px;display:flex;flex-direction:column;gap:4px;flex:1}.top-card strong{font-size:13px;line-height:1.25}
+.cust-tools{position:sticky;top:0;z-index:5;background:var(--cream);padding:10px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.cat-h{font-size:17px;margin:18px 0 6px;scroll-margin-top:118px}
+.mi{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.mi.off{opacity:.55}.mi-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mi-t strong{font-size:15px}.mi-d{font-size:13px;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mi-t .price{margin-top:auto;padding-top:4px}
+.mi-p{position:relative;flex:none;width:104px;height:104px}.mi-p img,.mi-p .menu-ph{width:104px;height:104px;min-height:0;border-radius:12px;object-fit:cover}
+.mi-add{position:absolute;right:-4px;bottom:-4px;width:36px;height:36px;border-radius:50%;border:0;background:var(--green2);color:#fff;font-size:22px;font-weight:800;box-shadow:0 4px 12px #0003}
+.mi-p .qty{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);background:#fff;border-radius:20px;box-shadow:0 4px 12px #0002;padding:2px}
+.mi-p .badge{position:absolute;left:50%;bottom:6px;transform:translateX(-50%)}
+.cust-wa{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;background:#25a35a;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:30px;padding:10px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 22px #0004}.cust-wa.up{bottom:calc(84px + env(safe-area-inset-bottom));padding:11px}.cust-wa.up span{display:none}
+.cust-warn{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--amber-bg);color:#7a4a0c;font-size:14px;font-weight:600}
+.day-pick{display:flex;flex-wrap:wrap;gap:6px}.day-pick label{display:flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line);border-radius:20px;padding:5px 10px;cursor:pointer}
+body.dark .ci,body.dark .top-card{background:#16221e}body.dark .cust-tools{background:var(--cream)}body.dark .mi-p .qty{background:#1b2d27}body.dark .cust-warn{background:#3a2c12;color:#f0c071}
 .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .menu-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;box-shadow:var(--shadow)}.menu-card.off{opacity:.55}
 .menu-card img,.menu-ph{width:110px;min-height:110px;object-fit:cover;flex:none}.menu-ph{display:grid;place-items:center;background:var(--mint);color:var(--green2);font-size:34px;font-weight:800}
@@ -456,8 +476,39 @@ async function custPoll(){
 const custTableName=id=>{const t=cust.menu?.tables?.find(x=>x.id===id);return t?.name||`Mesa ${pad(id)}`};
 const custItems=()=>Object.entries(cust.cart).filter(([,q])=>q>0).map(([id,q])=>({p:cust.menu.products.find(x=>x.id===id),q,id})).filter(x=>x.p);
 const custTotal=()=>r2(sum(custItems().map(x=>x.p.price*x.q)));
+const DAYS_S=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],DAYS_L=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const hmMin=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(v||'').trim());return m&&+m[1]<24&&+m[2]<60?(+m[1])*60+(+m[2]):null};
+function openStatus(I){
+ const o=hmMin(I&&I.openAt),c=hmMin(I&&I.closeAt);if(o==null||c==null||o===c)return null;
+ const cd=(I.closedDays||[]).map(Number),now=new Date(),t=now.getHours()*60+now.getMinutes(),d=now.getDay(),works=x=>!cd.includes(x),over=c<o;
+ const isOpen=over?((works(d)&&t>=o)||(works((d+6)%7)&&t<c)):(works(d)&&t>=o&&t<c);
+ if(isOpen)return{open:true,txt:`Aberto até ${I.closeAt}`};
+ for(let i=0;i<8;i++){const dd=(d+i)%7;if(!works(dd)||(i===0&&t>=o))continue;return{open:false,txt:`Fechado · abre ${i===0?'hoje':i===1?'amanhã':DAYS_L[dd]} às ${I.openAt}`}}
+ return{open:false,txt:'Fechado no momento'};
+}
+function custInfoCard(M){
+ const I=M.info||{},st=openStatus(I),D=M.delivery||{},ig=String(I.instagram||'').replace(/^@/,'').replace(/[^\w.]/g,'');
+ const stats=D.enabled?`<div class="ci-stats"><div>Entrega<b>${esc(I.eta||'—')}</b></div><div>Taxa<b>${Number(D.fee)>0?money(D.fee):'Grátis'}</b></div><div>Pedido mínimo<b>${Number(I.minOrder)>0?money(I.minOrder):'Sem mínimo'}</b></div></div>`
+  :D.pickup&&I.eta?`<div class="ci-stats" style="grid-template-columns:1fr"><div>Tempo de preparo<b>${esc(I.eta)}</b></div></div>`:'';
+ if(!st&&!I.address&&!ig&&!stats)return '';
+ return `<div class="ci"><div class="ci-row"><div style="min-width:0">${st?`<div class="ci-st ${st.open?'open':'closed'}">● ${esc(st.txt)}</div>`:''}${I.address?`<div class="ci-addr">📍 ${esc(I.address)}</div>`:''}</div>${ig?`<a class="ci-ig" href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>${stats}</div>`;
+}
+function custBannerHtml(M){const I=M.info||{};if(!I.banner)return '';const p=I.bannerProduct&&M.products.find(x=>x.id===I.bannerProduct&&x.available);
+ return p?`<button class="cust-banner" onclick="custAdd('${p.id}',1);toast('${esc(p.name).replace(/'/g,'')} adicionado ao pedido')" aria-label="Adicionar ${esc(p.name)}"><img src="${esc(I.banner)}" alt=""></button>`:`<div class="cust-banner"><img src="${esc(I.banner)}" alt=""></div>`}
+function custWa(M,up){const w=(M.info||{}).whatsapp;if(!w||String(w).replace(/\D/g,'').length<10)return '';
+ return `<a class="cust-wa ${up?'up':''}" href="${waLink(w,'Olá! Vim pelo cardápio online.')}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg><span>Dúvidas? WhatsApp</span></a>`}
+function custBlock(M){const st=openStatus(M.info||{}),del=cust.kind==='entrega'||cust.kind==='retirada';
+ if(del&&st&&!st.open)return `Estamos fechados agora (${st.txt.replace('Fechado · ','')}). Você pode ver o cardápio, mas os pedidos para ${cust.kind==='entrega'?'entrega':'retirada'} só abrem no horário.`;
+ const min=Number((M.info||{}).minOrder)||0,sub=custTotal();
+ if(cust.kind==='entrega'&&min>0&&sub<min)return `Pedido mínimo para entrega: ${money(min)}. Faltam ${money(min-sub)}.`;
+ return ''}
+function custItemRow(p){const q=cust.cart[p.id]||0;
+ return `<div class="mi ${p.available?'':'off'}"><div class="mi-t"><strong>${esc(p.name)}</strong>${p.description?`<span class="mi-d">${esc(p.description)}</span>`:''}<b class="price">${money(p.price)}</b></div>
+ <div class="mi-p">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<div class="menu-ph">${esc((p.name||'?')[0])}</div>`}
+ ${!p.available?'<span class="badge cancel">Esgotado</span>':q?`<div class="qty"><button onclick="custAdd('${p.id}',-1)" aria-label="Menos">−</button><b>${q}</b><button onclick="custAdd('${p.id}',1)" aria-label="Mais">+</button></div>`:`<button class="mi-add" onclick="custAdd('${p.id}',1)" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div></div>`}
 function custAdd(id,d){const q=Math.max(0,Math.min(50,(cust.cart[id]||0)+d));if(q)cust.cart[id]=q;else delete cust.cart[id];render()}
 async function custSend(){
+ if(cust.menu){const blk=custBlock(cust.menu);if(blk)return toast(blk,'err')}
  const name=($('#custName')?.value||'').trim();cust.name=name;cust.note=($('#custNote')?.value||'').trim();
  const del=cust.kind==='entrega'||cust.kind==='retirada';
  if(del){cust.phone=($('#custPhone')?.value||'').trim();cust.address=($('#custAddr')?.value||'').trim();cust.change=($('#custChange')?.value||'').trim()}
@@ -481,10 +532,10 @@ function custRender(){
  const D=M.delivery||{},canDel=D.enabled||D.pickup,kindTxt=cust.kind==='entrega'?'🛵 Entrega':cust.kind==='retirada'?'🏃 Retirada no local':cust.table?`📍 ${esc(custTableName(cust.table))}`:'';
  const headHtml=`${M.cover&&cust.view==='menu'?`<div class="cust-cover" style="background-image:url('${esc(M.cover)}')"></div>`:''}<header class="cust-head">${M.logo?`<img class="cust-logo" src="${esc(M.logo)}" alt="">`:''}<div style="flex:1;min-width:0"><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${kindTxt?`${kindTxt} · <button class="linkish inline" onclick="cust.table=null;cust.kind='';render()">trocar</button>`:'Como você quer pedir?'}</div></div>
   <button class="theme-btn" style="color:#fff;border-color:#ffffff40" onclick="toggleTheme();render()" title="Modo claro / escuro">${document.body.classList.contains('dark')?'☀️':'🌙'}</button>${cust.orders.length?`<button class="btn sm ${cust.view==='status'?'primary':'secondary'}" onclick="cust.view=cust.view==='status'?'menu':'status';render()">Meus pedidos${cust.orders.some(o=>o.status==='pending')?' ⏳':''}</button>`:''}</header>`;
- if(!cust.kind&&canDel)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Como você quer pedir?</h2><div class="kind-pick">
+ if(!cust.kind&&canDel)return `<div class="cust">${headHtml}<div class="cust-body">${custInfoCard(M)}${custBannerHtml(M)}<h2>Como você quer pedir?</h2><div class="kind-pick">
   ${D.enabled?`<button class="card" onclick="cust.kind='entrega';render()"><strong>🛵 Entrega</strong><small>Receba em casa${D.fee>0?` · taxa ${money(D.fee)}`:''}</small></button>`:''}
   ${D.pickup?`<button class="card" onclick="cust.kind='retirada';render()"><strong>🏃 Retirar no local</strong><small>Peça agora e busque quando estiver pronto</small></button>`:''}
-  <button class="card" onclick="cust.kind='mesa';render()"><strong>🍽️ Estou no restaurante</strong><small>Escolher a minha mesa</small></button></div></div></div>`;
+  <button class="card" onclick="cust.kind='mesa';render()"><strong>🍽️ Estou no restaurante</strong><small>Escolher a minha mesa</small></button></div></div>${custWa(M,false)}</div>`;
  if(!cust.kind)cust.kind='mesa';
  if(cust.kind==='mesa'&&!cust.table)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Em qual mesa você está?</h2><div class="grid tables" style="margin-top:12px">${M.tables.map(t=>`<button class="card table-card" style="min-height:80px" onclick="cust.table=${t.id};render()"><h3>${esc(t.name||'Mesa '+pad(t.id))}</h3></button>`).join('')}</div></div></div>`;
  if(cust.view==='status')return `<div class="cust">${headHtml}<div class="cust-body"><h2>Meus pedidos</h2>${cust.orders.map(o=>`<div class="card" style="margin-top:10px"><div class="row between"><strong>${new Date(o.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</strong>
@@ -503,15 +554,20 @@ function custRender(){
   ${cust.kind==='entrega'||cust.kind==='retirada'?`<div class="field" style="margin-top:10px"><label>Forma de pagamento</label><div class="chips">${['Pix','Dinheiro','Cartão'].map(x=>`<button type="button" class="chip ${cust.pay===x?'on':''}" onclick="cust.pay='${x}';render()">${x}</button>`).join('')}</div></div>
   ${cust.pay==='Dinheiro'?`<div class="field" style="margin-top:10px"><label for="custChange">Troco para quanto? (opcional)</label><input id="custChange" class="input" inputmode="decimal" maxlength="10" value="${esc(cust.change)}" placeholder="Ex.: 100" oninput="cust.change=this.value"></div>`:''}`:''}
   <div class="field" style="margin-top:10px"><label for="custNote">Observação geral (opcional)</label><input id="custNote" class="input" maxlength="300" value="${esc(cust.note)}" oninput="cust.note=this.value"></div>
-  <button class="btn primary block" style="margin-top:16px;padding:14px" onclick="custSend()" ${!it.length||cust.sending?'disabled':''}>${cust.sending?'Enviando…':`Enviar pedido · ${money(custTotal()+(cust.kind==='entrega'?Number(D.fee)||0:0))}`}</button>
+  ${it.length&&custBlock(M)?`<div class="cust-warn">${esc(custBlock(M))}</div>`:''}
+  <button class="btn primary block" style="margin-top:16px;padding:14px" onclick="custSend()" ${!it.length||cust.sending||custBlock(M)?'disabled':''}>${cust.sending?'Enviando…':`Enviar pedido · ${money(custTotal()+(cust.kind==='entrega'?Number(D.fee)||0:0))}`}</button>
   <p class="meta" style="text-align:center">${cust.kind==='mesa'?'O garçom confirma o pedido e ele entra na conta da sua mesa.':'O restaurante confirma o pedido e você acompanha o andamento aqui.'}</p></div></div>`}
- const q=cust.q.toLowerCase(),list=M.products.filter(p=>(!cust.cat||(p.category||'Outros')===cust.cat)&&(!q||p.name.toLowerCase().includes(q)));
+ const q=cust.q.trim().toLowerCase(),avail=M.products.filter(p=>p.available),gone=M.products.filter(p=>!p.available);
+ const top=(M.top||[]).map(id=>avail.find(p=>p.id===id)).filter(Boolean).slice(0,6);
+ const body=q?(()=>{const l=M.products.filter(p=>`${p.name} ${p.description||''}`.toLowerCase().includes(q));return l.length?l.map(custItemRow).join(''):'<div class="empty">Nada encontrado.</div>'})()
+  :cats.map((c,i)=>{const l=avail.filter(p=>(p.category||'Outros')===c);return l.length?`<h3 class="cat-h" id="cat-${i}">${esc(c)}</h3>${l.map(custItemRow).join('')}`:''}).join('')+(gone.length?`<h3 class="cat-h" id="cat-gone">Esgotados</h3>${gone.map(custItemRow).join('')}`:'');
  return `<div class="cust">${headHtml}<div class="cust-body">
-  <input id="custSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(cust.q)}" oninput="cust.q=this.value;render()" autocomplete="off">
-  <div class="chips" style="margin:10px 0 14px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px"><button class="chip ${!cust.cat?'on':''}" onclick="cust.cat='';render()">Tudo</button>${cats.map((c,i)=>`<button class="chip ${cust.cat===c?'on':''}" onclick="cust.cat=[...new Set(cust.menu.products.map(p=>p.category||'Outros'))][${i}];render()">${esc(c)}</button>`).join('')}</div>
-  <div class="menu-grid">${list.map(p=>{const q=cust.cart[p.id]||0;return `<div class="menu-card ${p.available?'':'off'}">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<div class="menu-ph">${esc((p.name||'?')[0])}</div>`}
-   <div class="menu-info"><strong>${esc(p.name)}</strong>${p.description?`<span class="meta">${esc(p.description)}</span>`:''}<div class="row between" style="margin-top:auto;padding-top:8px"><b class="price">${money(p.price)}</b>
-   ${!p.available?'<span class="badge cancel">Esgotado</span>':q?`<div class="qty"><button onclick="custAdd('${p.id}',-1)">−</button><b>${q}</b><button onclick="custAdd('${p.id}',1)">+</button></div>`:`<button class="btn sm primary" onclick="custAdd('${p.id}',1)">Adicionar</button>`}</div></div></div>`}).join('')||'<div class="empty">Nada encontrado.</div>'}</div></div>
+  ${q?'':custInfoCard(M)+custBannerHtml(M)}
+  ${!q&&top.length>=2?`<h3 class="cat-h" style="margin-top:4px">🔥 Mais pedidos</h3><div class="top-row">${top.map(p=>{const n=cust.cart[p.id]||0;return `<div class="top-card">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<div class="menu-ph">${esc(p.name[0])}</div>`}<div class="t"><strong>${esc(p.name)}</strong><div class="row between" style="margin-top:auto"><b class="price">${money(p.price)}</b>${n?`<span class="badge ok">${n}×</span>`:`<button class="btn sm primary" style="padding:4px 10px" onclick="custAdd('${p.id}',1)" aria-label="Adicionar ${esc(p.name)}">+</button>`}</div></div></div>`}).join('')}</div>`:''}
+  <div class="cust-tools"><input id="custSearch" class="input" placeholder="Buscar no cardápio…" value="${esc(cust.q)}" oninput="cust.q=this.value;render()" autocomplete="off">
+  ${q?'':`<div class="chips" style="margin:10px 0 4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${cats.map((c,i)=>avail.some(p=>(p.category||'Outros')===c)?`<button class="chip" onclick="document.getElementById('cat-${i}')?.scrollIntoView({behavior:'smooth',block:'start'})">${esc(c)}</button>`:'').join('')}</div>`}</div>
+  ${body}</div>
+  ${custWa(M,!!count)}
   ${count?`<button class="cust-bar" onclick="cust.view='cart';render();scrollTo(0,0)"><span>Ver pedido · ${count} item(ns)</span><span>${money(custTotal())}</span></button>`:''}</div>`;
 }
 
@@ -575,7 +631,32 @@ function pageOnline(){
   <div class="card"><h2>🍽️ QR Code das mesas</h2><p class="meta" style="margin-top:0">Cole o QR em cada mesa. O cliente aponta a câmera e o pedido já vem com o número da mesa.</p>
    <div class="actions" style="margin-bottom:12px"><button class="btn primary" onclick="printQRs()">🖨️ Imprimir QR de todas as mesas</button>${adm?`<button class="btn ghost sm" onclick="newMenuToken()">Gerar novo link</button>`:''}</div>
    <div class="qr-grid">${realTables().map(t=>`<div class="card qr-item"><img src="${qrImg(menuLink(t.id),140)}" alt="" loading="lazy"><strong>${esc(tableName(t.id))}</strong><div class="actions" style="justify-content:center"><button class="btn sm ghost" onclick="copyText(menuLink(${t.id}),'Link copiado')">Copiar</button><a class="btn sm secondary" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(menuLink(t.id))}">WhatsApp</a></div></div>`).join('')}</div></div>
- </div>`};
+ </div>
+ ${adm?menuSettingsCard():''}`};
+}
+function menuSettingsCard(){const st=state.settings,cd=(st.closedDays||[]).map(Number);
+ return `<div class="card" style="margin-top:16px"><h2>📱 Como o cliente vê o seu cardápio</h2><p class="meta" style="margin-top:0">Horário, tempo de entrega, banner de promoção e contatos aparecem no topo do cardápio do link e do QR Code.</p>
+ <form id="menuForm" class="form-grid" onsubmit="event.preventDefault();saveMenuSettings()">
+ <div class="field"><label>Abre às</label><input name="openAt" type="time" value="${esc(st.openAt||'')}"></div>
+ <div class="field"><label>Fecha às</label><input name="closeAt" type="time" value="${esc(st.closeAt||'')}"></div>
+ <div class="field full"><label>Dias que <strong>não</strong> abre</label><div class="day-pick">${DAYS_S.map((d,i)=>`<label><input type="checkbox" name="closed${i}" ${cd.includes(i)?'checked':''}> ${d}</label>`).join('')}</div><span class="meta">Deixe os horários em branco para não mostrar aberto/fechado. Fora do horário, o cliente vê o cardápio mas não consegue pedir entrega ou retirada.</span></div>
+ <div class="field"><label>Tempo de entrega / preparo</label><input name="eta" maxlength="20" placeholder="Ex.: 35–45 min" value="${esc(st.eta||'')}"></div>
+ <div class="field"><label>Pedido mínimo para entrega (R$)</label><input name="minOrder" type="number" min="0" step="0.5" value="${st.minOrder||0}"></div>
+ <div class="field"><label>WhatsApp do restaurante</label><input name="whatsapp" inputmode="tel" maxlength="20" placeholder="(21) 99999-9999" value="${esc(st.whatsapp||'')}"></div>
+ <div class="field"><label>Instagram</label><input name="instagram" maxlength="40" placeholder="@seurestaurante" value="${esc(st.instagram||'')}"></div>
+ <div class="field full"><label>Endereço ou bairro</label><input name="address" maxlength="120" placeholder="Ex.: Irajá, Rio de Janeiro" value="${esc(st.address||'')}"></div>
+ <div class="field full"><label>Banner de promoção</label><div class="cover-prev">${st.banner?`<img src="${esc(st.banner)}" alt="">`:'<span>Sem banner</span>'}</div>
+  <div class="actions" style="margin-top:8px"><label class="btn sm secondary" style="cursor:pointer">📷 ${st.banner?'Trocar banner':'Enviar banner'}<input type="file" accept="image/*" hidden onchange="pickBrandImage('banner',this.files[0])"></label>${st.banner?`<button type="button" class="btn sm ghost" onclick="removeBrandImage('banner')">Remover</button>`:''}</div>
+  <span class="meta">Uma imagem da promoção da semana (deitada, ex.: 1200×600). Aparece no topo do cardápio.</span></div>
+ <div class="field full"><label>Ao tocar no banner, adicionar ao pedido</label><select name="bannerProduct"><option value="">— nada, só mostrar —</option>${state.products.filter(p=>p.active!==false).map(p=>`<option value="${p.id}" ${st.bannerProduct===p.id?'selected':''}>${esc(p.name)} · ${money(p.price)}</option>`).join('')}</select></div>
+ <div class="field full"><div class="actions"><button class="btn primary">Salvar</button>${me?.menu_token?`<a class="btn ghost" style="text-decoration:none" href="${menuLink()}" target="_blank" rel="noopener">👀 Ver como o cliente vê</a>`:''}</div></div></form>
+ <p class="meta" style="margin-bottom:0">🔥 A seção <strong>Mais pedidos</strong> aparece sozinha, com os produtos que mais venderam nos últimos 30 dias.</p></div>`}
+function saveMenuSettings(){
+ if(!isAdmin())return;const f=new FormData($('#menuForm')),st=state.settings,o=f.get('openAt')||'',c=f.get('closeAt')||'';
+ if((o&&!c)||(!o&&c))return toast('Preencha os dois horários, ou deixe os dois em branco','err');
+ Object.assign(st,{openAt:o,closeAt:c,closedDays:DAYS_S.map((_,i)=>f.get('closed'+i)==='on'?i:null).filter(x=>x!==null),eta:(f.get('eta')||'').trim().slice(0,20),minOrder:Math.max(0,r2(Number(f.get('minOrder'))||0)),
+  whatsapp:(f.get('whatsapp')||'').trim().slice(0,20),instagram:(f.get('instagram')||'').trim().slice(0,40),address:(f.get('address')||'').trim().slice(0,120),bannerProduct:f.get('bannerProduct')||''});
+ save();render();toast('Cardápio atualizado. O cliente já vê as mudanças.');
 }
 function setProgress(id,p){const t=T(id);t.progress=p;save();render();if(t.orderId&&online())api('/rest/v1/rpc/set_order_progress',{method:'POST',body:{p_id:t.orderId,p_progress:p}}).catch(()=>{});
  if(t.phone&&confirm)toast('Status atualizado. O cliente vê na tela dele.');}
@@ -1057,7 +1138,7 @@ async function uploadImage(file,name,max,q){
 }
 async function pickBrandImage(kind,file){
  if(!file||!isAdmin())return;toast('Enviando foto…');
- try{const url=await uploadImage(file,kind,kind==='logo'?400:1400,.82);state.settings[kind]=url;save();render();toast(kind==='logo'?'Logo atualizada':'Capa atualizada')}catch(e){toast(ptErr(e.message),'err')}
+ try{const url=await uploadImage(file,kind,kind==='logo'?400:1400,.82);state.settings[kind]=url;save();render();toast(kind==='logo'?'Logo atualizada':kind==='banner'?'Banner atualizado':'Capa atualizada')}catch(e){toast(ptErr(e.message),'err')}
 }
 function removeBrandImage(kind){state.settings[kind]='';save();render()}
 async function pickPhoto(file){
