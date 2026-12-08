@@ -579,12 +579,18 @@ async function pollOrders(){
   const rows=await api(`/rest/v1/customer_orders?status=eq.pending&select=id,table_id,customer_name,note,items,total,created_at,kind,phone,address,fee&order=created_at`);
   const fresh=rows.filter(r=>!inbox.seen.has(r.id));rows.forEach(r=>inbox.seen.add(r.id));
   const changed=rows.length!==inbox.rows.length||fresh.length;inbox.rows=rows;
-  if(fresh.length&&!inbox.first){beep();navigator.vibrate?.([200,100,200]);toast(`🛎️ Novo pedido: ${fresh[0].kind&&fresh[0].kind!=='mesa'?(fresh[0].kind==='entrega'?'Entrega':'Retirada'):tableName(fresh[0].table_id)}${fresh[0].customer_name?' · '+fresh[0].customer_name:''}`)}
+  if(fresh.length&&!inbox.first){beep();navigator.vibrate?.([300,150,300,700,300,150,300]);toast(`🛎️ Novo pedido: ${fresh[0].kind&&fresh[0].kind!=='mesa'?(fresh[0].kind==='entrega'?'Entrega':'Retirada'):tableName(fresh[0].table_id)}${fresh[0].customer_name?' · '+fresh[0].customer_name:''}`)}
   inbox.first=false;document.title=(rows.length?`(${rows.length}) `:'')+'Mesa Certa';
   if(changed){if(modal?.type==='inbox'||(!modal&&!dialog&&view!=='pedidos')||(view==='pedidos'&&!modal&&!dialog&&document.activeElement?.id!=='feeInput'))render();else{const b=$('#inboxBtn');if(b)b.outerHTML=inboxBtn()}}
  }catch{}
 }
-function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.15);o.start(c.currentTime+t);o.stop(c.currentTime+t+.16)})}catch{}}
+let audioCtx;function getAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}catch{return null}}
+addEventListener('pointerdown',()=>getAudio(),{once:true});
+function beep(){const c=getAudio();if(!c)return;try{
+ const out=c.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=4;out.connect(c.destination);
+ const tone=(f,t,d)=>{[[f,'square',.32],[f*2,'sine',.25],[f,'triangle',.5]].forEach(([fr,ty,v])=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=fr;o.connect(g);g.connect(out);const s=c.currentTime+t;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v,s+.02);g.gain.setValueAtTime(v,s+d*.6);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.start(s);o.stop(s+d+.02)})};
+ [0,1.1].forEach(r=>{tone(1318,r,.32);tone(988,r+.34,.32);tone(1318,r+.68,.36)});
+}catch{}}
 const inboxBtn=()=>online()&&state.settings.customerOrders!==false?`<button id="inboxBtn" class="inbox-btn ${inbox.rows.length?'has':''}" onclick="go('pedidos')" title="Pedidos dos clientes">🛎️${inbox.rows.length?`<span>${inbox.rows.length}</span>`:''}</button>`:'';
 const sa={rows:null,loading:false,at:0,pending:0,filter:'pending'};
 async function loadAdmin(){if(!me?.super)return;sa.loading=true;try{sa.rows=await api('/rest/v1/rpc/admin_list_restaurants',{method:'POST',body:{}});const p=sa.rows.filter(r=>r.status==='pending').length;if(p>sa.pending&&sa.at)toast(`🆕 ${p} restaurante(s) aguardando aprovação`);sa.pending=p}catch(e){toast(e.message,'err');sa.rows=sa.rows||[]}sa.loading=false;sa.at=Date.now();if(!modal&&!dialog)render()}
@@ -616,7 +622,7 @@ function pageOnline(){
    <div class="row between" style="margin-top:10px"><strong>${money(o.total)}</strong><div class="actions"><button class="btn sm danger" onclick="reviewOrder('${o.id}',false)">Recusar</button><button class="btn sm primary" onclick="reviewOrder('${o.id}',true)">✔ Aceitar e lançar</button></div></div></div>`).join(''):'<div class="empty">Nenhum pedido aguardando. Quando chegar, toca um alerta 🛎️.</div>';
  return{title:'Pedidos online',sub:'Cliente pede pelo celular: na mesa, para entrega ou retirada',html:`
  ${!on?`<div class="banner"><span>Os pedidos pelo celular estão <strong>desligados</strong>.</span>${adm?`<button class="btn sm primary" onclick="quickSetting('customerOrders',true)">Ligar</button>`:''}</div>`:''}
- <div class="card" style="margin-bottom:16px"><div class="section-head"><h2>🛎️ Pedidos aguardando confirmação ${inbox.rows.length?`<span class="count" style="margin-left:6px">${inbox.rows.length}</span>`:''}</h2></div>${inboxHtml}</div>
+ <div class="card" style="margin-bottom:16px"><div class="section-head"><h2>🛎️ Pedidos aguardando confirmação ${inbox.rows.length?`<span class="count" style="margin-left:6px">${inbox.rows.length}</span>`:''}</h2><button class="btn sm ghost" onclick="beep()">🔔 Testar som do alerta</button></div>${inboxHtml}</div>
  <div class="split">
   <div class="card"><h2>🛵 Pedido de quem está em casa</h2>
    <div class="toggle-row"><div><strong>Entrega</strong><div class="meta">Cliente informa endereço e telefone</div></div>${adm?`<button class="switch ${st.delivery?'on':''}" onclick="quickSetting('delivery',${!st.delivery})" aria-label="Entrega"><i></i></button>`:`<span class="badge ${st.delivery?'ok':'gray'}">${st.delivery?'Ligada':'Desligada'}</span>`}</div>
