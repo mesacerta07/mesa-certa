@@ -178,6 +178,19 @@ body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{col
 .zoom-card img{width:100%;max-height:62vh;object-fit:contain;background:#000;display:block}.zoom-b{padding:16px 18px 18px}.zoom-b strong{font-size:19px}.zoom-b p{margin:6px 0 0;color:var(--muted);line-height:1.45}
 .zoom-x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:24px;font-weight:700;cursor:pointer;z-index:1}
 body.dark .zoom-card{background:#16221e}
+.track-map{height:300px;border-radius:16px;overflow:hidden;margin-top:12px;border:1px solid var(--line);background:#e8ece9}
+.moto-pin{font-size:30px;line-height:40px;text-align:center;filter:drop-shadow(0 2px 3px #0006)}
+.track-moto{display:flex;gap:12px;align-items:center;margin-top:12px}
+.track-done{margin-top:12px;font-weight:700;background:var(--mint)}
+.track-steps{margin-top:12px;padding:6px 16px}
+.tstep{display:flex;align-items:center;gap:12px;padding:9px 0;opacity:.38}
+.tstep.done{opacity:1}.tdot{width:36px;height:36px;border-radius:50%;background:var(--mint);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.tstep.cur .tdot{box-shadow:0 0 0 4px #2f7a6440;animation:tpulse 1.6s infinite}@keyframes tpulse{50%{box-shadow:0 0 0 9px #2f7a6410}}
+.tlbl{flex:1;font-weight:650}.ttime{color:var(--muted);font-variant-numeric:tabular-nums}
+.del-moto{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--white)}
+.moto-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.moto-big{font-size:18px;padding:16px}.moto-job{margin-top:12px}a.btn{text-decoration:none}
+body.dark .del-moto{background:#16221e}body.dark .tdot{background:#1b2d27}body.dark .track-done{background:#173a2e}
 .pix-bg{position:fixed;inset:0;z-index:60;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px}
 .pix-card{background:#fff;color:#111;border-radius:20px;padding:20px;width:100%;max-width:380px;text-align:center;max-height:94vh;overflow:auto}
 .pix-card svg{width:100%;max-width:260px;height:auto;display:block;margin:10px auto}.pix-amt{font-size:30px;font-weight:800;margin:4px 0}
@@ -2079,7 +2092,7 @@ const findRecord=id=>state.history.find(x=>x.id===id)||Object.values(salesCache)
 
 /* ================= cardápio do cliente (link / QR da mesa) ================= */
 const QP=new URLSearchParams(location.search);
-const custMode=!!QP.get('pedido');
+const custMode=!!QP.get('pedido'),motoMode=!custMode&&!!QP.get('moto');
 const cust={token:(QP.get('pedido')||'').toLowerCase(),table:parseInt(QP.get('mesa'))||null,kind:QP.get('mesa')?'mesa':'',phone:'',address:'',pay:'Pix',change:'',menu:null,error:'',cat:'',q:'',cart:{},notes:{},name:'',note:'',sending:false,view:'menu',orders:[]};
 const CUST_KEY=()=>'mesa-certa-cliente-'+cust.token;
 function custLoad(){try{const d=JSON.parse(localStorage.getItem(CUST_KEY()))||{};cust.name=d.name||'';cust.phone=d.phone||'';cust.address=d.address||'';cust.orders=(d.orders||[]).filter(o=>Date.now()-o.at<6*3600e3)}catch{}}
@@ -2088,17 +2101,103 @@ async function anonRpc(fn,body){
  const r=await fetch(`${API}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:CFG.anonKey,'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{throw new Error('Sem conexão com a internet')});
  const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(ptErr(d?.message||'Erro '+r.status));return d;
 }
+const trk={id:null,d:null,err:'',map:null,mk:null};if(custMode&&QP.get('rastreio')){cust.view='track';trk.id=QP.get('rastreio')}
 async function custBoot(){
  custLoad();
  try{cust.menu=await anonRpc('public_menu',{p_token:cust.token});document.title=cust.menu.restaurant+' — Cardápio'}catch(e){cust.error=e.message}
- booting=false;render();custPoll();setInterval(custPoll,6000);
+ booting=false;render();custPoll();setInterval(custPoll,6000);trackPoll();setInterval(trackPoll,6000);
 }
 async function custPoll(){
  const pend=cust.orders.filter(o=>o.status==='pending'||(o.status==='accepted'&&o.kind&&o.kind!=='mesa'&&o.progress!=='Entregue'));if(!pend.length)return;
  try{const r=await anonRpc('order_status',{p_token:cust.token,p_ids:pend.map(o=>o.id)});let ch=false;
   r.forEach(x=>{const o=cust.orders.find(y=>y.id===x.id);if(o&&(x.progress||'')!==(o.progress||'')){o.progress=x.progress;ch=true;if(x.progress&&x.progress!=='Em preparo')toast(x.progress==='Saiu para entrega'?'🛵 Seu pedido saiu para entrega!':x.progress==='Pronto para retirar'?'✅ Seu pedido está pronto para retirar!':x.progress)}if(o&&o.status!==x.status){o.status=x.status;ch=true;if(x.status==='accepted'){toast('Pedido confirmado! ✅');navigator.vibrate?.(200)}if(x.status==='rejected')toast('Um pedido foi recusado. Chame o garçom.','err')}});
-  if(ch){custSave();render()}}catch{}
+  if(ch){custSave();if(cust.view!=='track')render()}}catch{}
 }
+/* ================= rastreio da entrega (cliente) ================= */
+const ago=ts=>{const s=Math.max(0,(Date.now()-new Date(ts))/1000);return s<60?`há ${Math.round(s)}s`:s<3600?`há ${Math.round(s/60)} min`:'há mais de 1 h'};
+function openTrack(id){cust.view='track';trk.id=id;trk.d=null;trk.err='';render();trackPoll()}
+function trackBack(){cust.view=cust.orders.length?'status':'menu';try{history.replaceState(null,'',location.pathname+'?pedido='+cust.token)}catch{}render()}
+async function trackPoll(){
+ if(cust.view!=='track'||!trk.id||(document.hidden&&trk.d))return;
+ try{const r=await anonRpc('order_status',{p_token:cust.token,p_ids:[trk.id]});trk.d=r&&r[0]||null;trk.err=trk.d?'':'Pedido não encontrado neste restaurante';
+  const o=cust.orders.find(x=>x.id===trk.id);if(o&&trk.d&&(o.progress!==trk.d.progress||o.status!==trk.d.status)){o.progress=trk.d.progress;o.status=trk.d.status;custSave()}
+ }catch(e){if(!trk.d)trk.err=e.message}
+ const e=document.getElementById('trackInfo');if(!e){if(cust.view==='track')render();return}e.innerHTML=trackInfoHtml();trackMount();
+}
+function trackInfoHtml(){
+ const d=trk.d,M=cust.menu||{};if(!d)return `<div class="card" style="margin-top:12px">${trk.err?esc(trk.err):'Carregando…'}</div>`;
+ if(d.status==='rejected')return `<div class="card" style="margin-top:12px"><strong>Pedido recusado</strong><p class="meta" style="margin-bottom:0">Fale com o restaurante pelo WhatsApp.</p></div>`;
+ const T0=d.times||{},pick=d.kind==='retirada',acc=d.status==='accepted',pr=d.progress||'',done=pr==='Entregue',out=pr==='Saiu para entrega',eta=(M.info||{}).eta;
+ const st=[['📝','Pedido enviado',d.created_at,true],['✅','Confirmado pelo restaurante',d.reviewed_at,acc],['👨‍🍳','Em preparo',T0['Em preparo']||d.reviewed_at,acc],
+  pick?['🏃','Pronto para retirar',T0['Pronto para retirar'],pr==='Pronto para retirar'||done]:['🛵','Saiu para entrega',T0['Saiu para entrega'],out||done],
+  ['🏠',pick?'Retirado':'Entregue',T0['Entregue'],done]];
+ const cur=st.reduce((a,x,i)=>x[3]?i:a,0);
+ return `${out&&d.courier?`<div class="card track-moto"><div style="font-size:32px">🛵</div><div style="flex:1;min-width:0"><strong>${esc(d.courier)} está a caminho</strong><div class="meta">${d.lat!=null?`Localização atualizada ${ago(d.loc_at)}`:'Aguardando o GPS do entregador…'}</div></div>${d.courier_phone?`<a class="btn sm secondary" href="tel:${esc(d.courier_phone)}">📞 Ligar</a>`:''}</div>`:''}
+ ${done?`<div class="card track-done">🎉 ${pick?'Pedido retirado':'Pedido entregue'}! Bom apetite.</div>`:acc&&eta&&!pick?`<div class="meta" style="margin-top:12px">⏱ Previsão de entrega: <b>${esc(eta)}</b> após a confirmação</div>`:''}
+ <div class="card track-steps">${st.map((x,i)=>`<div class="tstep ${i<=cur?'done':''} ${i===cur&&!done?'cur':''}"><span class="tdot">${x[0]}</span><span class="tlbl">${x[1]}</span><span class="ttime">${i<=cur&&x[2]?hm(x[2]):''}</span></div>`).join('')}</div>`;
+}
+function trackView(M,headHtml){return `<div class="cust">${headHtml}<div class="cust-body"><button class="linkish" onclick="trackBack()">← Voltar ao cardápio</button><h2 style="margin-top:6px">Acompanhe seu pedido</h2><div id="trackMap" class="track-map" style="display:none"></div><div id="trackInfo">${trackInfoHtml()}</div></div>${custWa(M,false)}</div>`}
+let leafletP=null;
+function loadLeaflet(){if(window.L)return Promise.resolve();return leafletP=leafletP||new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+ const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>ok();sc.onerror=()=>{leafletP=null;no()};document.head.appendChild(sc)})}
+async function trackMount(){
+ const el=document.getElementById('trackMap');if(!el)return;const d=trk.d;
+ if(!d||d.lat==null||d.progress!=='Saiu para entrega'){el.style.display='none';return}
+ el.style.display='block';try{await loadLeaflet()}catch{el.innerHTML='<div class="meta" style="padding:14px">Não foi possível carregar o mapa.</div>';return}
+ if(!document.body.contains(el))return;const ll=[d.lat,d.lng];
+ if(!trk.map||trk.map.getContainer()!==el){try{trk.map&&trk.map.remove()}catch{}
+  trk.map=L.map(el).setView(ll,16);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(trk.map);
+  trk.mk=L.marker(ll,{icon:L.divIcon({className:'moto-pin',html:'🛵',iconSize:[40,40],iconAnchor:[20,20]})}).addTo(trk.map)}
+ else{trk.mk.setLatLng(ll);trk.map.panTo(ll)}
+ setTimeout(()=>{try{trk.map&&trk.map.invalidateSize()}catch{}},60);
+}
+
+/* ================= tela do motoboy (link ?moto=) ================= */
+const moto={token:(QP.get('moto')||'').trim(),data:null,error:'',on:false,watch:null,last:null,sent:0,wake:null,seen:new Set(),first:true,confirm:null,gerr:''};
+async function motoBoot(){booting=false;render();await motoLoad();setInterval(motoLoad,12000)}
+async function motoLoad(){
+ try{const d=await anonRpc('courier_jobs',{p_token:moto.token});const fresh=d.jobs.filter(j=>!moto.seen.has(j.id));d.jobs.forEach(j=>moto.seen.add(j.id));
+  if(fresh.length&&!moto.first){beep();navigator.vibrate?.([300,150,300]);toast('🛵 Nova entrega para você!');if(moto.on)setTimeout(()=>motoSend(true),300)}
+  moto.first=false;moto.data=d;moto.error='';document.title=`🛵 ${d.name} — ${d.restaurant}`}catch(e){moto.error=e.message}
+ render();
+}
+function motoStart(){
+ if(!navigator.geolocation)return toast('Este navegador não tem acesso ao GPS','err');
+ getAudio();moto.on=true;moto.gerr='';
+ moto.watch=navigator.geolocation.watchPosition(p=>{moto.gerr='';moto.last={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy||0,at:Date.now()};motoSend();render()},
+  e=>{moto.gerr=e.code===1?'Localização bloqueada. Permita a localização para este site nas configurações do navegador e toque em Ligar de novo.':'Sem sinal de GPS. Tentando de novo…';if(e.code===1)motoStop(true);render()},
+  {enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+ motoWake();render();
+}
+function motoStop(keepErr){if(moto.watch!=null)try{navigator.geolocation.clearWatch(moto.watch)}catch{}moto.watch=null;moto.on=false;if(!keepErr)moto.gerr='';try{moto.wake&&moto.wake.release()}catch{}moto.wake=null;render()}
+async function motoWake(){try{if(moto.on&&navigator.wakeLock&&!document.hidden)moto.wake=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(motoMode&&!document.hidden){motoWake();motoLoad()}});
+async function motoSend(force){const p=moto.last;if(!p||!moto.data||!moto.data.jobs.length)return;if(!force&&Date.now()-moto.sent<10000)return;moto.sent=Date.now();
+ try{await anonRpc('courier_ping',{p_token:moto.token,p_lat:p.lat,p_lng:p.lng})}catch{}}
+async function motoDone(id){
+ if(moto.confirm!==id){moto.confirm=id;render();setTimeout(()=>{if(moto.confirm===id){moto.confirm=null;render()}},5000);return}
+ moto.confirm=null;try{await anonRpc('courier_done',{p_token:moto.token,p_id:id});toast('✅ Entrega confirmada');navigator.vibrate?.(150)}catch(e){toast(e.message,'err')}
+ motoLoad();
+}
+function motoRender(){
+ const box=t=>`<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>🛵 Entregas</h1><p class="brandline" style="margin:10px 0 0">${t}</p></div></div>`;
+ if(!configured()||!moto.token)return box('Link inválido. Peça um novo link ao restaurante.');
+ if(!moto.data)return box(moto.error?esc(moto.error):'Carregando…');
+ const D=moto.data,G=moto.last;
+ const gps=moto.gerr?`<span class="danger-text">${esc(moto.gerr)}</span>`:G?`🟢 Rastreio ligado · GPS ${ago(G.at)} · precisão ~${Math.round(G.acc)} m`:'🟡 Procurando sinal do GPS…';
+ return `<div class="cust"><header class="cust-head"><div style="flex:1;min-width:0"><h1>🛵 ${esc(D.name)}</h1><div class="cust-sub">${esc(D.restaurant)} · ${D.done_today} entregue(s) hoje</div></div></header><div class="cust-body">
+ <div class="card" style="margin-top:12px">${moto.on?`<div style="font-weight:650">${gps}</div><p class="meta" style="margin:6px 0 10px">Deixe esta tela aberta durante a entrega. Se bloquear o celular ou trocar de app, o cliente para de ver a moto.</p><button class="btn ghost block" onclick="motoStop()">Desligar rastreio</button>`
+  :`${moto.gerr?`<div class="danger-text" style="margin-bottom:10px">${esc(moto.gerr)}</div>`:''}<button class="btn primary block moto-big" onclick="motoStart()">▶ Ligar rastreio</button><p class="meta" style="margin:8px 0 0">O cliente vê você chegando no mapa. Ligue antes de sair e deixe esta tela aberta.</p>`}</div>
+ <h2 style="margin-top:18px">${D.jobs.length?`Entregas agora (${D.jobs.length})`:'Nenhuma entrega agora'}</h2>${D.jobs.length?'':'<p class="meta">Deixe esta tela aberta: quando o restaurante mandar uma entrega para você, ela aparece aqui com um aviso sonoro.</p>'}
+ ${D.jobs.map(j=>`<div class="card moto-job"><div class="row between"><strong style="font-size:17px">${esc(j.customer||'Cliente')}</strong><span class="meta">${j.out_at?'saiu '+hm(j.out_at):''}</span></div>
+  ${j.address?`<div style="margin-top:6px">📍 ${esc(j.address)}</div>`:''}
+  <div class="actions" style="margin-top:8px">${j.address?`<a class="btn sm primary" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.address)}" target="_blank" rel="noopener">🧭 Abrir rota</a>`:''}${j.phone?`<a class="btn sm secondary" href="tel:${esc(j.phone)}">📞 Ligar</a><a class="btn sm secondary" href="${waLink(j.phone,`Olá${j.customer?' '+j.customer:''}! Sou o entregador do ${D.restaurant} e estou a caminho.`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
+  <div class="meta" style="margin-top:8px">${(j.items||[]).map(i=>`${i.qty}x ${esc(i.name)}`).join(' · ')}</div>
+  ${j.note?`<div style="margin-top:6px;font-weight:650">💬 ${esc(j.note)}</div>`:''}<div style="margin-top:6px;font-weight:800;font-size:17px">Total ${money(j.total)}</div>
+  <button class="btn ${moto.confirm===j.id?'danger':'secondary'} block" style="margin-top:10px;padding:13px" onclick="motoDone('${j.id}')">${moto.confirm===j.id?'Toque de novo para confirmar':'✅ Entreguei'}</button></div>`).join('')}
+ </div></div>`;
+}
+
 const custTableName=id=>{const t=cust.menu?.tables?.find(x=>x.id===id);return t?.name||`Mesa ${pad(id)}`};
 const custItems=()=>Object.entries(cust.cart).filter(([,q])=>q>0).map(([id,q])=>({p:cust.menu.products.find(x=>x.id===id),q,id})).filter(x=>x.p);
 const custTotal=()=>r2(sum(custItems().map(x=>x.p.price*x.q)));
@@ -2230,6 +2329,7 @@ function custRender(){
  const D=M.delivery||{},canDel=D.enabled||D.pickup,kindTxt=cust.kind==='entrega'?'🛵 Entrega':cust.kind==='retirada'?'🏃 Retirada no local':cust.table?`📍 ${esc(custTableName(cust.table))}`:'';
  const headHtml=`${M.cover&&cust.view==='menu'?`<div class="cust-cover" style="background-image:url('${esc(M.cover)}')"></div>`:''}<header class="cust-head">${M.logo?`<img class="cust-logo" src="${esc(M.logo)}" alt="">`:''}<div style="flex:1;min-width:0"><h1>${esc(M.restaurant)}</h1><div class="cust-sub">${kindTxt?`${kindTxt} · <button class="linkish inline" onclick="cust.table=null;cust.kind='';render()">trocar</button>`:'Como você quer pedir?'}</div></div>
   <button class="theme-btn" style="color:#fff;border-color:#ffffff40" onclick="toggleTheme();render()" title="Modo claro / escuro">${document.body.classList.contains('dark')?'☀️':'🌙'}</button>${cust.orders.length?`<button class="btn sm ${cust.view==='status'?'primary':'secondary'}" onclick="cust.view=cust.view==='status'?'menu':'status';render()">Meus pedidos${cust.orders.some(o=>o.status==='pending')?' ⏳':''}</button>`:''}</header>`;
+ if(cust.view==='track')return trackView(M,headHtml);
  if(!cust.kind&&canDel)return `<div class="cust">${headHtml}<div class="cust-body">${custInfoCard(M)}${custBannerHtml(M)}<h2>Como você quer pedir?</h2><div class="kind-pick">
   ${D.enabled?`<button class="card" onclick="cust.kind='entrega';render()"><strong>🛵 Entrega</strong><small>Receba em casa${D.fee>0?` · taxa ${money(D.fee)}`:''}</small></button>`:''}
   ${D.pickup?`<button class="card" onclick="cust.kind='retirada';render()"><strong>🏃 Retirar no local</strong><small>Peça agora e busque quando estiver pronto</small></button>`:''}
@@ -2239,6 +2339,7 @@ function custRender(){
  if(cust.view==='status')return `<div class="cust">${headHtml}<div class="cust-body"><h2>Meus pedidos</h2>${cust.orders.map(o=>`<div class="card" style="margin-top:10px"><div class="row between"><strong>${new Date(o.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</strong>
   <span class="badge ${o.status==='accepted'?'ok':o.status==='rejected'?'cancel':'busy'}">${o.status==='accepted'?(o.progress&&o.progress!=='Em preparo'?(o.progress==='Saiu para entrega'?'🛵 Saiu para entrega':o.progress==='Pronto para retirar'?'✅ Pronto para retirar':o.progress==='Entregue'?'✔ Entregue':esc(o.progress)):(o.kind&&o.kind!=='mesa'?'👨‍🍳 Confirmado · em preparo':'✅ Confirmado')):o.status==='rejected'?'Recusado':(o.kind&&o.kind!=='mesa'?'⏳ Aguardando o restaurante':'⏳ Aguardando o garçom')}</span></div>
   <div class="meta" style="margin-top:6px">${o.items.map(esc).join('<br>')}</div><div style="margin-top:6px;font-weight:700">${money(o.total)}</div>
+  ${o.kind&&o.kind!=='mesa'&&o.status==='accepted'?`<button class="btn secondary block" style="margin-top:10px" onclick="openTrack('${o.id}')">📍 Acompanhar ${o.kind==='entrega'?'entrega':'pedido'}</button>`:''}
   ${o.pay==='Pix'&&o.status==='accepted'&&o.progress!=='Entregue'&&(M.info||{}).pix?`<button class="btn primary block" style="margin-top:10px" onclick="cust.pix='${o.id}';render()">💠 Pagar com Pix</button>`:''}
   ${o.pay==='Pix'&&o.status==='pending'&&(M.info||{}).pix?'<div class="meta" style="margin-top:8px">💠 O código Pix aparece aqui assim que o restaurante confirmar o pedido.</div>':''}</div>`).join('')}
   ${(()=>{const o=cust.pix&&cust.orders.find(x=>x.id===cust.pix);return o?`<div class="pix-bg" onclick="if(event.target===this){cust.pix=null;render()}"><div class="pix-card"><strong style="font-size:18px">Pagar com Pix</strong><div class="meta" style="color:#555;margin-top:4px">Copie o código e cole no app do seu banco, em "Pix copia e cola".</div>
@@ -2272,6 +2373,69 @@ function custRender(){
   ${custWa(M,!!count)}${custZoomHtml(M)}
   ${count?`<button class="cust-bar" onclick="cust.view='cart';render();scrollTo(0,0)"><span>Ver pedido · ${count} item(ns)</span><span>${money(custTotal())}</span></button>`:''}</div>`;
 }
+
+/* ================= motoboys (restaurante) ================= */
+const crs={rows:null,at:0,loading:false,edit:null,f:{name:'',phone:''}},pickC={},delLive={};
+const motoLink=tk=>`${location.origin}${location.pathname}?moto=${tk}`;
+const trackLink=oid=>`${location.origin}${location.pathname}?pedido=${me?.menu_token||''}&rastreio=${oid}`;
+const motoMsg=c=>`Olá ${c.name}! Este é o seu link de entregas do ${state.settings.restaurant}. Abra no celular, toque em "Ligar rastreio" e deixe a tela aberta durante a entrega: ${motoLink(c.token)}`;
+const fmtPh=p=>{p=String(p||'').replace(/\D/g,'');return p.length>=10?`(${p.slice(0,2)}) ${p.slice(2,-4)}-${p.slice(-4)}`:p};
+function loadCouriers(force){
+ if(!online()||!me||crs.loading||(!force&&crs.rows&&Date.now()-crs.at<60000)||(!force&&!crs.rows&&Date.now()-crs.at<15000))return;
+ crs.loading=true;crs.at=Date.now();
+ api('/rest/v1/couriers?select=id,name,phone,token,active&order=name').then(r=>{crs.rows=r||[]}).catch(()=>{crs.rows=crs.rows||[]}).finally(()=>{crs.loading=false;softRender()});
+}
+function couriersCard(){
+ if(!online())return '';loadCouriers();const ed=crs.edit&&(crs.rows||[]).find(c=>c.id===crs.edit);
+ return `<div class="card" style="margin-top:16px"><h2>🛵 Motoboys e rastreio</h2><p class="meta" style="margin-top:0">Cadastre quem faz suas entregas. Cada motoboy recebe um link: abre no celular, toca em "Ligar rastreio" e o cliente vê a moto chegando no mapa. Não precisa instalar nada nem criar senha.</p>
+ ${crs.rows===null?'<div class="meta">Carregando…</div>':crs.rows.length?crs.rows.map(c=>`<div class="moto-row"><div><strong>${esc(c.name)}</strong>${c.active?'':' <span class="badge cancel">desativado</span>'}<div class="meta">${c.phone?esc(fmtPh(c.phone)):'sem WhatsApp'}</div></div>
+  <div class="actions">${c.active?`${c.phone?`<a class="btn sm secondary" href="${waLink(c.phone,motoMsg(c))}" target="_blank" rel="noopener">📲 Enviar link</a>`:''}<button class="btn sm ghost" onclick="copyText(motoLink('${c.token}'),'Link do motoboy copiado')">🔗 Copiar link</button>`:''}
+  <button class="btn sm ghost" onclick="crs.edit='${c.id}';crs.f={name:(crs.rows.find(x=>x.id==='${c.id}')||{}).name||'',phone:(crs.rows.find(x=>x.id==='${c.id}')||{}).phone||''};render()">Editar</button><button class="btn sm ghost" onclick="courierToggle('${c.id}')">${c.active?'Desativar':'Ativar'}</button><button class="btn sm ghost" onclick="courierDelete('${c.id}')">Remover</button></div></div>`).join(''):'<div class="empty">Nenhum motoboy cadastrado ainda</div>'}
+ <form class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap" onsubmit="event.preventDefault();courierSave()">
+  <input class="input" id="motoName" maxlength="40" placeholder="Nome do motoboy" value="${esc(crs.f.name)}" oninput="crs.f.name=this.value" style="flex:1;min-width:150px" autocomplete="off">
+  <input class="input" id="motoPhone" inputmode="tel" maxlength="20" placeholder="WhatsApp com DDD" value="${esc(crs.f.phone)}" oninput="crs.f.phone=this.value" style="flex:1;min-width:150px" autocomplete="off">
+  <button class="btn primary">${ed?'Salvar':'+ Adicionar'}</button>${ed?`<button type="button" class="btn ghost" onclick="crs.edit=null;crs.f={name:'',phone:''};render()">Cancelar</button><button type="button" class="btn ghost" onclick="courierNewLink('${ed.id}')">🔄 Gerar link novo</button>`:''}</form></div>`;
+}
+async function courierSave(){
+ const n=(crs.f.name||'').trim(),p=(crs.f.phone||'').replace(/\D/g,''),old=crs.edit&&(crs.rows||[]).find(c=>c.id===crs.edit);
+ if(!n)return toast('Informe o nome do motoboy','err');if(p&&(p.length<10||p.length>13))return toast('WhatsApp com DDD (ex.: 21 99999-9999)','err');
+ try{await api('/rest/v1/rpc/courier_save',{method:'POST',body:{p_id:old?old.id:null,p_name:n,p_phone:p,p_active:old?old.active:true}});
+  crs.edit=null;crs.f={name:'',phone:''};toast(old?'Motoboy atualizado':`${n} cadastrado. Toque em "Enviar link" para mandar o link pra ele.`);loadCouriers(true)}catch(e){toast(e.message,'err')}
+}
+async function courierToggle(id){const c=(crs.rows||[]).find(x=>x.id===id);if(!c)return;
+ try{await api('/rest/v1/rpc/courier_save',{method:'POST',body:{p_id:id,p_name:c.name,p_phone:c.phone,p_active:!c.active}});toast(c.active?`${c.name} desativado. O link dele parou de funcionar.`:`${c.name} ativado`);loadCouriers(true)}catch(e){toast(e.message,'err')}}
+function courierDelete(id){const c=(crs.rows||[]).find(x=>x.id===id);if(!c)return;
+ askConfirm('Remover motoboy?',`${c.name} será removido e o link dele para de funcionar.`,'Remover',async()=>{try{await api('/rest/v1/rpc/courier_delete',{method:'POST',body:{p_id:id}});toast('Motoboy removido');loadCouriers(true)}catch(e){toast(e.message,'err')}},true)}
+function courierNewLink(id){askConfirm('Gerar link novo?','O link antigo para de funcionar. Depois mande o link novo para o motoboy.','Gerar',async()=>{try{await api('/rest/v1/rpc/courier_new_link',{method:'POST',body:{p_id:id}});toast('Link novo gerado. Toque em "Enviar link".');crs.edit=null;crs.f={name:'',phone:''};loadCouriers(true)}catch(e){toast(e.message,'err')}})}
+async function assignCourier(id,cid){
+ const t=T(id),c=(crs.rows||[]).find(x=>x.id===cid);if(!t||!c)return;
+ try{await api('/rest/v1/rpc/assign_courier',{method:'POST',body:{p_order:t.orderId,p_courier:cid}})}catch(e){return toast(e.message,'err')}
+ t.courier={id:c.id,name:c.name,phone:c.phone};t.progress='Saiu para entrega';delete pickC[id];delete delLive[t.orderId];save();render();toast(`🛵 Saiu com ${c.name}. O cliente já acompanha pelo celular.`);
+}
+function noCourier(id){const t=T(id);if(!t)return;delete pickC[id];
+ if(t.courier){t.courier=null;api('/rest/v1/rpc/assign_courier',{method:'POST',body:{p_order:t.orderId,p_courier:null}}).catch(()=>{})}
+ setProgress(id,'Saiu para entrega')}
+function delActions(t){
+ const btn=(p,l,cls='secondary')=>`<button class="btn sm ${cls}" onclick="setProgress(${t.id},'${p}')">${l}</button>`;
+ if(t.dtype==='retirada')return `<div class="actions" style="margin-top:10px">${btn('Pronto para retirar','✅ Pronto para retirar')}</div>`;
+ if(!(online()&&t.orderId&&me?.menu_token))return `<div class="actions" style="margin-top:10px">${btn('Saiu para entrega','🛵 Saiu para entrega')}${t.progress==='Saiu para entrega'?btn('Entregue','✅ Entregue','ghost'):''}</div>`;
+ loadCouriers();const list=(crs.rows||[]).filter(c=>c.active),tl=trackLink(t.orderId),live=delLive[t.orderId],cr=t.courier&&(crs.rows||[]).find(x=>x.id===t.courier.id);
+ let h;
+ if(t.progress==='Entregue')h=`<div class="del-moto">✔ Entregue${t.courier?` por <b>${esc(t.courier.name)}</b>`:''}. Já pode fechar a conta.</div>`;
+ else if(t.courier&&!pickC[t.id])h=`<div class="del-moto">🛵 Com <b>${esc(t.courier.name)}</b> · <span class="meta">${live&&live.loc_at?`GPS ${ago(live.loc_at)}`:'aguardando o motoboy ligar o rastreio'}</span></div>
+  <div class="actions" style="margin-top:8px"><a class="btn sm ghost" href="${tl}" target="_blank" rel="noopener">📍 Ver no mapa</a>${cr&&cr.phone?`<a class="btn sm ghost" href="${waLink(cr.phone,motoMsg(cr))}" target="_blank" rel="noopener">📲 Link pro motoboy</a>`:''}<button class="btn sm ghost" onclick="pickC[${t.id}]=1;render()">Trocar motoboy</button>${btn('Entregue','✅ Entregue')}</div>`;
+ else h=`<div class="meta" style="margin-top:10px;font-weight:650">${t.progress==='Saiu para entrega'?'Saiu para entrega. Quer passar para um motoboy?':'Quem vai levar?'}</div><div class="chips" style="margin-top:6px">${list.map(c=>`<button class="chip" onclick="assignCourier(${t.id},'${c.id}')">🛵 ${esc(c.name)}</button>`).join('')}${t.progress==='Saiu para entrega'&&!t.courier?'':`<button class="chip" onclick="noCourier(${t.id})">Saiu sem motoboy cadastrado</button>`}</div>
+  ${crs.rows&&!list.length?`<div class="meta" style="margin-top:6px">Cadastre seus motoboys em ${isAdmin()?`<button class="linkish inline" onclick="modal=null;go('config')">Ajustes → Motoboys</button>`:'Ajustes (proprietário)'} para o cliente ver a moto no mapa.</div>`:''}
+  ${t.progress==='Saiu para entrega'?`<div class="actions" style="margin-top:8px">${btn('Entregue','✅ Entregue')}</div>`:''}`;
+ return h+(t.phone&&t.progress!=='Entregue'?`<div class="actions" style="margin-top:8px"><a class="btn sm ghost" href="${waLink(t.phone,`Olá${t.customer?' '+t.customer:''}! Acompanhe seu pedido do ${state.settings.restaurant} em tempo real: ${tl}`)}" target="_blank" rel="noopener">📲 Enviar rastreio ao cliente</a></div>`:'');
+}
+async function pollDeliveries(){
+ if(!online()||!me||document.hidden)return;const ts=state.tables.filter(t=>t.dtype==='entrega'&&t.orderId&&t.courier&&t.progress!=='Entregue');if(!ts.length)return;
+ try{const rows=await api(`/rest/v1/customer_orders?id=in.(${ts.map(t=>t.orderId).join(',')})&select=id,progress,loc_at`);let ch=false;
+  rows.forEach(r=>{delLive[r.id]={loc_at:r.loc_at};const t=ts.find(x=>x.orderId===r.id);if(t&&r.progress==='Entregue'&&t.progress!=='Entregue'){t.progress='Entregue';ch=true;toast(`✅ ${tableName(t.id)} entregue por ${t.courier.name}`);navigator.vibrate?.(200)}});
+  if(ch)save();if(ch||(modal&&modal.type==='table'&&ts.some(t=>t.id===modal.id)))softRender()}catch{}
+}
+setInterval(()=>{if(!custMode&&!motoMode)pollDeliveries()},10000);
 
 /* ================= pedidos recebidos (garçom / proprietário) ================= */
 const inbox={rows:[],seen:new Set(),first:true};
@@ -2510,6 +2674,7 @@ function logout(expired){accountStatus=null;team={rows:null,loading:false,at:0};
 }
 function startLocal(){mode='local';localStorage.setItem(MODE_KEY,'local');state=load();render()}
 async function boot(){
+ if(motoMode){if(configured())return motoBoot();booting=false;return render()}
  if(custMode){if(configured())return custBoot();booting=false;return render()}
  if(configured()){
   try{session=JSON.parse(localStorage.getItem(SESSION_KEY))}catch{}
@@ -2626,8 +2791,9 @@ function checkPin(){const v=$('#pinInput').value;if(v===state.settings.adminPin)
 
 let lastModalKey='',lastDialog=false;
 function render(){
+ if(motoMode){$('#app').innerHTML=motoRender();return}
  if(custMode){const a=document.activeElement,fid=a&&a.id;let ss=null;try{ss=a.selectionStart}catch{}
-  $('#app').innerHTML=booting?'<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Cardápio</h1><p class="brandline" style="margin:8px 0 0">Carregando…</p></div></div>':custRender();
+  $('#app').innerHTML=booting?'<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Cardápio</h1><p class="brandline" style="margin:8px 0 0">Carregando…</p></div></div>':custRender();if(cust.view==='track')trackMount();
   if(fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{if(ss!=null)e.setSelectionRange(ss,ss)}catch{}}}return}
  if(booting){$('#app').innerHTML='<div class="auth-page"><div class="auth-box" style="text-align:center"><h1>Mesa Certa</h1><p class="brandline" style="margin:8px 0 0">Carregando…</p></div></div>';return}
  if(!mode||(mode==='online'&&!me)){const a=document.activeElement,fid=a&&a.id;$('#app').innerHTML=authScreen()+renderDialog();const f=fid&&document.getElementById(fid);if(f)f.focus();return}
@@ -2667,7 +2833,7 @@ function pageTables(){
   <div class="meta" style="margin-top:4px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span></div><div class="amount" style="margin-top:auto;padding-top:8px">${money(tableTotal(t))}</div></button>`).join('')}</div>`:''}
  ${dels.length?`<div class="section-head" style="margin-bottom:10px"><h2>🛵 Entregas e retiradas</h2></div><div class="grid tables" style="margin-bottom:22px">${dels.map(t=>`<button class="card table-card busy del-card" onclick="openTable(${t.id})">
   <div class="row between" style="width:100%"><h3>${esc(tableName(t.id))}</h3><span class="badge ${t.progress?'ok':'busy'}">${esc(t.progress||'Em preparo')}</span></div>
-  <span class="app-badge">📱 Pelo app</span><div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer||'')}</div>${t.address?`<div class="meta" style="margin-top:2px">📍 ${esc(t.address.slice(0,60))}</div>`:''}
+  <span class="app-badge">📱 Pelo app</span>${t.courier&&t.progress!=='Entregue'?` <span class="app-badge">🛵 ${esc(t.courier.name)}</span>`:''}<div style="margin-top:4px;font-weight:650;color:var(--green2)">👤 ${esc(t.customer||'')}</div>${t.address?`<div class="meta" style="margin-top:2px">📍 ${esc(t.address.slice(0,60))}</div>`:''}
   <div class="meta" style="margin-top:4px">⏱ <span data-since="${t.openedAt}">${elapsed(t.openedAt)}</span></div><div class="amount" style="margin-top:auto;padding-top:8px">${money(tableTotal(t))}</div></button>`).join('')}</div>`:''}
  <div class="section-head"><div class="chips">${[['all','Todas'],['free','Livres'],['busy','Ocupadas']].map(([k,l])=>`<button class="chip ${ui.tableFilter===k?'on':''}" onclick="ui.tableFilter='${k}';render()">${l}</button>`).join('')}</div>
  <div class="actions"><button class="btn primary" onclick="newCounterSale()">🛒 Venda balcão</button>${online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost" onclick="go('pedidos')">📱 Pedidos online / QR Code</button>`:''}${isAdmin()?`<button class="btn secondary" onclick="addTable()">+ Mesa</button>`:''}</div></div>
@@ -3016,7 +3182,7 @@ function pageConfig(){
   <div style="flex:1;min-width:220px"><div class="lbl">Foto de capa (fachada, ambiente ou prato)</div><div class="cover-prev">${st.cover?`<img src="${esc(st.cover)}" alt="">`:'<span>Sem capa</span>'}</div>
    <div class="actions" style="margin-top:8px"><label class="btn sm secondary" style="cursor:pointer">📷 ${st.cover?'Trocar':'Enviar capa'}<input type="file" accept="image/*" hidden onchange="pickBrandImage('cover',this.files[0])"></label>${st.cover?`<button class="btn sm ghost" onclick="removeBrandImage('cover')">Remover</button>`:''}</div></div>
  </div></div>
- ${isAdmin()?pixSettingsCard():''}
+ ${isAdmin()?pixSettingsCard()+couriersCard():''}
  <div class="card" style="margin-top:16px"><h2>🔗 Integração com outros programas</h2><p class="meta" style="margin-top:0">Planilhas abrem no Excel, Google Planilhas e são aceitas pela maioria dos sistemas (PDV, contador, fiscal).</p>
   <div class="actions"><button class="btn secondary" onclick="exportProductsCSV()">⬇️ Exportar cardápio (planilha)</button><button class="btn secondary" onclick="exportSalesCSV()">⬇️ Exportar vendas (planilha)</button>
   <label class="btn ghost" style="cursor:pointer">⬆️ Importar cardápio de planilha<input type="file" accept=".csv,text/csv,.txt" hidden onchange="importProductsCSV(this.files[0]);this.value=''"></label></div>
@@ -3141,7 +3307,7 @@ function renderModal(){
    ${isCounter(t)&&!activeOrders(t).length?`<button class="btn ghost block" style="margin-top:10px" onclick="cancelCounter(${t.id})">Cancelar venda no balcão</button>`:''}
    ${isDel(t)&&!isCounter(t)?`<div class="card del-info"><div class="row between"><strong>${t.dtype==='retirada'?'🏃 Retirada no local':'🛵 Entrega'}</strong><span class="badge ${t.progress?'ok':'busy'}">${esc(t.progress||'Em preparo')}</span></div>
     ${t.phone?`<div style="margin-top:6px">📞 ${esc(t.phone)} · <a href="${waLink(t.phone,`Olá ${t.customer||''}! Aqui é do ${state.settings.restaurant}.`)}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}${t.address?`<div style="margin-top:4px">📍 ${esc(t.address)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.address)}" target="_blank" rel="noopener">Mapa</a></div>`:''}
-    <div class="actions" style="margin-top:10px">${t.dtype==='retirada'?`<button class="btn sm secondary" onclick="setProgress(${t.id},'Pronto para retirar')">✅ Pronto para retirar</button>`:`<button class="btn sm secondary" onclick="setProgress(${t.id},'Saiu para entrega')">🛵 Saiu para entrega</button>`}</div></div>`:''}
+    ${delActions(t)}</div>`:''}
    <div class="field" style="margin-top:12px"><label for="tableCustomer">Nome do cliente <span class="meta">(opcional)</span></label><input id="tableCustomer" class="input" list="custList" maxlength="60" placeholder="Ex.: João, família Silva…" value="${esc(t.customer||'')}" oninput="customerInput(this.value)" autocomplete="off">${custDatalist()}${custInfo(t)}</div>
    ${!isDel(t)&&online()&&me?.menu_token&&state.settings.customerOrders!==false?`<button class="btn ghost sm" style="margin-top:10px" onclick="modal={type:'shareTable',id:${t.id},back:'table'};render()">📱 Enviar cardápio para o cliente pedir</button>`:''}
    ${t.status==='busy'?`<div class="field" style="margin-top:12px"><label for="tableNotes">Anotações da mesa <span class="meta">(salvas automaticamente)</span></label><textarea id="tableNotes" placeholder="Ex.: aniversário, alergia, cliente aguardando…" oninput="noteInput(this.value)">${esc(t.notes)}</textarea></div>
