@@ -178,6 +178,13 @@ body.dark .menu-info .price,body.dark .product-pick .price,body.dark .amount{col
 .zoom-card img{width:100%;max-height:62vh;object-fit:contain;background:#000;display:block}.zoom-b{padding:16px 18px 18px}.zoom-b strong{font-size:19px}.zoom-b p{margin:6px 0 0;color:var(--muted);line-height:1.45}
 .zoom-x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:24px;font-weight:700;cursor:pointer;z-index:1}
 body.dark .zoom-card{background:#16221e}
+.promo-bubble{background:#dcf8c6;color:#111b21;border-radius:12px 12px 2px 12px;padding:12px 14px;white-space:pre-wrap;font-size:15px;line-height:1.4;box-shadow:0 1px 2px #0002;max-width:440px;margin-left:auto}
+.promo-wa{background:#efeae2;border-radius:14px;padding:14px;margin-top:8px}
+.promo-prog{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0 14px}.promo-prog i{display:block;height:100%;background:#25d366;border-radius:8px;transition:width .3s}
+.promo-who{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--mint)}
+.promo-av{width:46px;height:46px;border-radius:50%;background:#25d366;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn.wa{background:#25d366;color:#06291a;border-color:#25d366}.out-tag{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#b91c1c;background:#fde8e8;border-radius:999px;padding:2px 8px;cursor:pointer}
+body.dark .promo-wa{background:#0b141a}body.dark .promo-bubble{background:#005c4b;color:#e9edef}body.dark .promo-who{background:#1b2d27}
 .track-map{height:300px;border-radius:16px;overflow:hidden;margin-top:12px;border:1px solid var(--line);background:#e8ece9}
 .moto-pin{font-size:30px;line-height:40px;text-align:center;filter:drop-shadow(0 2px 3px #0006)}
 .track-moto{display:flex;gap:12px;align-items:center;margin-top:12px}
@@ -2034,7 +2041,7 @@ async function poll(){
   if(sync.status==='error')setSync('ok');
  }catch(e){if(e.offline)setSync('error')}
 }
-const FORM_MODALS=['calc','customer','product','stock','openCash','movement','closeCash','transfer','pin','profile'];
+const FORM_MODALS=['promo','calc','customer','product','stock','openCash','movement','closeCash','transfer','pin','profile'];
 function softRender(){if(dialog||(modal&&FORM_MODALS.includes(modal.type))){sync.pendingRender=true;return}render()}
 function setSync(s){sync.status=s;const e=$('#syncPill');if(e){e.className='sync-pill '+s;e.textContent={ok:'Sincronizado',saving:'Salvando…',error:'Sem conexão'}[s]}}
 /* mescla de 3 vias: base = última versão do servidor que este aparelho conhece */
@@ -2336,7 +2343,7 @@ function custRender(){
   <button class="card" onclick="cust.kind='mesa';render()"><strong>🍽️ Estou no restaurante</strong><small>Escolher a minha mesa</small></button></div></div>${custWa(M,false)}</div>`;
  if(!cust.kind)cust.kind='mesa';
  if(cust.kind==='mesa'&&!cust.table)return `<div class="cust">${headHtml}<div class="cust-body"><h2>Em qual mesa você está?</h2><div class="grid tables" style="margin-top:12px">${M.tables.map(t=>`<button class="card table-card" style="min-height:80px" onclick="cust.table=${t.id};render()"><h3>${esc(t.name||'Mesa '+pad(t.id))}</h3></button>`).join('')}</div></div></div>`;
- if(cust.view==='status')return `<div class="cust">${headHtml}<div class="cust-body"><h2>Meus pedidos</h2>${cust.orders.map(o=>`<div class="card" style="margin-top:10px"><div class="row between"><strong>${new Date(o.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</strong>
+ if(cust.view==='status')return `<div class="cust">${headHtml}<div class="cust-body"><h2>Meus pedidos</h2>${String((M.info||{}).whatsapp||'').replace(/\D/g,'').length>=10?`<div class="card" style="margin-top:10px;background:#e7f8ee;border-color:#bfe8cf">📲 <b>Salve nosso número</b> ${esc(fmtPh((M.info||{}).whatsapp))} para receber nossas promoções no WhatsApp 😉</div>`:''}${cust.orders.map(o=>`<div class="card" style="margin-top:10px"><div class="row between"><strong>${new Date(o.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</strong>
   <span class="badge ${o.status==='accepted'?'ok':o.status==='rejected'?'cancel':'busy'}">${o.status==='accepted'?(o.progress&&o.progress!=='Em preparo'?(o.progress==='Saiu para entrega'?'🛵 Saiu para entrega':o.progress==='Pronto para retirar'?'✅ Pronto para retirar':o.progress==='Entregue'?'✔ Entregue':esc(o.progress)):(o.kind&&o.kind!=='mesa'?'👨‍🍳 Confirmado · em preparo':'✅ Confirmado')):o.status==='rejected'?'Recusado':(o.kind&&o.kind!=='mesa'?'⏳ Aguardando o restaurante':'⏳ Aguardando o garçom')}</span></div>
   <div class="meta" style="margin-top:6px">${o.items.map(esc).join('<br>')}</div><div style="margin-top:6px;font-weight:700">${money(o.total)}</div>
   ${o.kind&&o.kind!=='mesa'&&o.status==='accepted'?`<button class="btn secondary block" style="margin-top:10px" onclick="openTrack('${o.id}')">📍 Acompanhar ${o.kind==='entrega'?'entrega':'pedido'}</button>`:''}
@@ -2973,6 +2980,50 @@ function saveCustomer(){
 function deleteCustomer(id){if(!isAdmin())return;const c=CUS().find(x=>x.id===id);if(!c)return;askConfirm('Excluir cliente',`Excluir ${c.name} da lista de clientes? As vendas antigas continuam no histórico.`,'Excluir',()=>{state.customers=CUS().filter(x=>x.id!==id);state.tables.forEach(t=>{if(t.customerId===id)t.customerId=null});save();render();toast('Cliente excluído')},true)}
 function seatCustomer(cid,tid){const c=CUS().find(x=>x.id===cid),t=T(tid);if(!c||!t)return;if(t.status==='busy'&&t.customer&&t.customerId!==cid)return toast('Essa mesa já tem cliente','err');
  t.customer=c.name;t.customerId=c.id;if(t.status==='free'){t.status='busy';t.openedAt=now();t.people=t.people||1}save();modal={type:'table',id:tid,q:'',cat:''};render();toast(`${c.name} na ${tableName(tid)}`)}
+/* ================= promoções (WhatsApp) e contatos ================= */
+const PROMO_AUD=[['all','Todos'],['freq','⭐ Frequentes'],['away','😴 Sumidos há 30+ dias'],['del','🛵 Delivery'],['bday','🎂 Aniversário no mês']];
+const P0=()=>ui.promo||(ui.promo={msg:'',aud:'all',link:true,queue:null,i:0,sent:0});
+const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
+function promoAud(k){const d30=Date.now()-30*864e5,mm=pad(new Date().getMonth()+1);
+ return CUS().filter(c=>digits(c.phone).length>=10&&!c.optOut&&(k==='all'||(k==='freq'&&frequent(c))||(k==='away'&&new Date(c.last||c.created||0).getTime()<d30)||(k==='del'&&(c.auto||c.address))||(k==='bday'&&(c.birthday||'').replace(/\s/g,'').slice(3,5)===mm)))}
+function promoText(c){const p=P0(),nm=firstName(c&&c.name),rest=state.settings.restaurant;let m=(p.msg||'').trim();
+ m=/\{nome\}/i.test(m)?m.replace(/\{nome\}/gi,nm):`Olá, ${nm}! 😃\n${m}`;
+ const lk=p.link&&online()&&me?.menu_token?`\n\n👉 Peça pelo cardápio: ${location.origin}${location.pathname}?pedido=${me.menu_token}`:'';
+ return `${m}${lk}\n\n— ${rest}\n(Não quer receber? Responda SAIR)`}
+function promoStart(){const p=P0();if((p.msg||'').trim().length<3)return toast('Escreva a mensagem da promoção','err');const q=promoAud(p.aud);if(!q.length)return toast('Nenhum cliente com WhatsApp nesse grupo','err');
+ p.queue=q.map(c=>c.id);p.i=0;p.sent=0;render()}
+function promoGo(){const p=P0();p.sent++;setTimeout(()=>{p.i++;if(p.i>=p.queue.length)promoEnd();render()},700)}
+function promoSkip(){const p=P0();p.i++;if(p.i>=p.queue.length)promoEnd();render()}
+function promoOut(id){const c=CUS().find(x=>x.id===id);if(c){c.optOut=true;save();toast(`${c.name} não recebe mais promoções`)}promoSkip()}
+function promoEnd(){const p=P0();state.settings.lastPromo={at:now(),n:p.sent};save()}
+function toggleOut(id){const c=CUS().find(x=>x.id===id);if(!c)return;c.optOut=!c.optOut;save();render();toast(c.optOut?`${c.name} não recebe promoções`:`${c.name} volta a receber promoções`)}
+function promoModal(){const p=P0();
+ if(p.queue){const n=p.queue.length;
+  if(p.i>=n)return `<div style="text-align:center;padding:10px 0"><div style="font-size:54px">✅</div><h2 style="margin:6px 0">Pronto!</h2><p class="meta">Promoção aberta no WhatsApp de ${p.sent} cliente(s).</p><button class="btn primary" onclick="ui.promo.queue=null;modal=null;render()">Fechar</button></div>`;
+  const c=CUS().find(x=>x.id===p.queue[p.i]);if(!c){p.i++;return promoModal()}
+  return `<div class="row between"><strong>${p.i+1} de ${n}</strong><span class="meta">${p.sent} enviado(s)</span></div><div class="promo-prog"><i style="width:${Math.round(p.i/n*100)}%"></i></div>
+  <div class="promo-who"><div class="promo-av">${esc((c.name||'?')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><strong>${esc(c.name)}</strong><div class="meta">${esc(c.phone)}${frequent(c)?' · ⭐ frequente':''}</div></div></div>
+  <div class="promo-wa"><div class="promo-bubble">${esc(promoText(c))}</div></div>
+  <a class="btn wa block" style="margin-top:12px;padding:15px;font-size:17px;font-weight:800" href="${waLink(c.phone,promoText(c))}" target="_blank" rel="noopener" onclick="promoGo()">📲 Enviar para ${esc(firstName(c.name))} no WhatsApp</a>
+  <p class="meta" style="text-align:center;margin:8px 0">Toque em enviar lá no WhatsApp e volte aqui: o próximo cliente já aparece.</p>
+  <div class="actions" style="justify-content:center"><button class="btn sm ghost" onclick="promoSkip()">Pular</button><button class="btn sm ghost" onclick="promoOut('${c.id}')">🚫 Pediu para sair</button><button class="btn sm ghost" onclick="promoEnd();ui.promo.queue=null;render()">Parar</button></div>`}
+ const cnt=k=>promoAud(k).length,q=promoAud(p.aud),ex=q[0]||{name:'Ana'},outs=CUS().filter(c=>c.optOut).length,lp=state.settings.lastPromo;
+ return `<div class="field"><label>Mensagem</label><textarea id="promoMsg" rows="4" maxlength="700" placeholder="Ex.: 🍔 Hoje é dia de X-Tudo por R$ 19,90! Só até às 22h." oninput="ui.promo.msg=this.value;promoPrev()">${esc(p.msg)}</textarea>
+  <div class="meta" style="margin-top:4px">O app coloca "Olá, (nome do cliente)!" no começo. Se preferir, escreva {nome} onde quiser o nome.</div></div>
+  <div class="field" style="margin-top:12px"><label>Para quem?</label><div class="chips">${PROMO_AUD.map(([k,l])=>`<button type="button" class="chip ${p.aud===k?'on':''}" onclick="ui.promo.aud='${k}';render()">${l} (${cnt(k)})</button>`).join('')}</div></div>
+  ${online()&&me?.menu_token?`<label class="check" style="margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" ${p.link?'checked':''} onchange="ui.promo.link=this.checked;promoPrev()"> Incluir o link do cardápio para pedir</label>`:''}
+  <div class="field" style="margin-top:12px"><label>Como o cliente vai receber</label><div class="promo-wa"><div class="promo-bubble" id="promoPrev">${esc(promoText(ex))}</div></div></div>
+  <button class="btn wa block" style="margin-top:14px;padding:14px;font-size:16px;font-weight:800" onclick="promoStart()">Começar envio para ${q.length} cliente(s)</button>
+  <p class="meta" style="margin:8px 0 0">${outs?`🚫 ${outs} cliente(s) pediram para não receber e ficam de fora. `:''}${lp?`Última promoção: ${new Date(lp.at).toLocaleDateString('pt-BR')} para ${lp.n} cliente(s). `:''}Dica: mande no máximo 1 ou 2 por semana para ninguém se incomodar.</p>`}
+function promoPrev(){const e=document.getElementById('promoPrev');if(e){const q=promoAud(P0().aud);e.textContent=promoText(q[0]||{name:'Ana'})}}
+function vcfDownload(onlyNew){const since=onlyNew&&state.settings.vcfAt?new Date(state.settings.vcfAt).getTime():0;
+ const list=CUS().filter(c=>digits(c.phone).length>=10&&new Date(c.created||0).getTime()>since);
+ if(!list.length)return toast(onlyNew?'Nenhum cliente novo desde o último download':'Nenhum cliente com telefone','err');
+ const v=list.map(c=>{const d=digits(c.phone);return `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${c.name.replace(/[\r\n;,]/g,' ')}\r\nN:;${c.name.replace(/[\r\n;,]/g,' ')};;;\r\nTEL;TYPE=CELL:+55${d}\r\nNOTE:Cliente ${state.settings.restaurant.replace(/[\r\n]/g,' ')}\r\nEND:VCARD`}).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v],{type:'text/vcard;charset=utf-8'}));a.download=`clientes-${onlyNew?'novos-':''}${new Date().toISOString().slice(0,10)}.vcf`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+ state.settings.vcfAt=now();save();modal={type:'vcfHelp',n:list.length};render()}
+const vcfNew=()=>{const since=state.settings.vcfAt?new Date(state.settings.vcfAt).getTime():0;return CUS().filter(c=>digits(c.phone).length>=10&&new Date(c.created||0).getTime()>since).length};
+
 function exportCustomersCSV(){csvDownload([['nome','telefone','aniversário','endereço','visitas','total gasto','última visita','observações'],...CUS().map(c=>[c.name,c.phone||'',c.birthday||'',c.address||'',c.visits||0,brNum(c.spent||0),c.last?new Date(c.last).toLocaleDateString('pt-BR'):'',c.notes||''])],`clientes-${new Date().toISOString().slice(0,10)}.csv`)}
 function pageCustomers(){
  const q=(ui.custQ||'').trim().toLowerCase(),srt=ui.custSort||'visits',all=CUS();
@@ -2982,9 +3033,9 @@ function pageCustomers(){
  <div class="grid stats"><div class="card stat"><span>Clientes salvos</span><strong>${all.length}</strong></div><div class="card stat"><span>⭐ Frequentes (3+ visitas)</span><strong>${freq}</strong></div>
  <div class="card stat"><span>🎂 Aniversário hoje</span><strong>${bd.length}</strong>${bd.length?`<small>${esc(bd.map(c=>c.name).join(', ').slice(0,60))}</small>`:''}</div></div>
  <div class="card"><div class="section-head"><div class="chips">${[['visits','Mais frequentes'],['recent','Recentes'],['az','A–Z']].map(([k,l])=>`<button class="chip ${srt===k?'on':''}" onclick="ui.custSort='${k}';render()">${l}</button>`).join('')}</div>
- <div class="actions"><input id="custSearch" class="search" placeholder="Buscar nome ou telefone…" value="${esc(ui.custQ||'')}" oninput="ui.custQ=this.value;render()">${isAdmin()&&all.length?`<button class="btn ghost" onclick="exportCustomersCSV()">⬇️ Planilha</button>`:''}<button class="btn primary" onclick="modal={type:'customer',id:''};render()">+ Cliente</button></div></div>
+ <div class="actions"><input id="custSearch" class="search" placeholder="Buscar nome ou telefone…" value="${esc(ui.custQ||'')}" oninput="ui.custQ=this.value;render()">${all.length?`<button class="btn wa" onclick="modal={type:'promo'};render()">📢 Enviar promoção</button>`:''}${isAdmin()&&all.length?`<button class="btn ghost" onclick="vcfDownload(${state.settings.vcfAt?'true':'false'})">📲 Contatos${state.settings.vcfAt?` novos (${vcfNew()})`:''}</button><button class="btn ghost" onclick="exportCustomersCSV()">⬇️ Planilha</button>`:''}<button class="btn primary" onclick="modal={type:'customer',id:''};render()">+ Cliente</button></div></div>
  ${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Telefone</th><th class="num">Visitas</th>${isAdmin()?'<th class="num">Total gasto</th>':''}<th>Última visita</th><th></th></tr></thead><tbody>${list.map(c=>`<tr>
-  <td><strong>${esc(c.name)}</strong>${frequent(c)?'<span class="star-tag">⭐ Frequente</span>':''}${bdayToday(c)?' 🎂':''}${c.notes?`<div class="meta">${esc(c.notes.slice(0,70))}</div>`:''}</td>
+  <td><strong>${esc(c.name)}</strong>${frequent(c)?'<span class="star-tag">⭐ Frequente</span>':''}${c.optOut?`<span class="out-tag" title="Toque para voltar a receber" onclick="toggleOut('${c.id}')">🚫 sem promoções</span>`:''}${bdayToday(c)?' 🎂':''}${c.notes?`<div class="meta">${esc(c.notes.slice(0,70))}</div>`:''}</td>
   <td>${c.phone?`${esc(c.phone)} · <a href="${waLink(c.phone,`Olá ${c.name.split(' ')[0]}! Aqui é do ${state.settings.restaurant}.`)}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="meta">—</span>'}</td>
   <td class="num">${c.visits||0}</td>${isAdmin()?`<td class="num">${money(c.spent||0)}</td>`:''}<td>${c.last?new Date(c.last).toLocaleDateString('pt-BR'):'<span class="meta">—</span>'}</td>
   <td class="num" style="white-space:nowrap"><button class="btn sm secondary" onclick="modal={type:'seat',id:'${c.id}'};render()">Abrir mesa</button> <button class="btn sm ghost" onclick="modal={type:'customer',id:'${c.id}'};render()">Editar</button>${isAdmin()?` <button class="icon-btn" title="Excluir" onclick="deleteCustomer('${c.id}')">${icon('trash')}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
@@ -3360,6 +3411,8 @@ function renderModal(){
  }
  if(m.type==='calc'){return back(`${head('🧮 Calcular preço','Veja o preço certo para o balcão e para o iFood')}${calcModal()}`,'wide')}
  if(m.type==='pixTest'){return back(`${head('Teste do Pix','Pague R$ 1,00 com o app do banco para conferir se cai na sua conta')}<div class="pix-card" style="margin:0 auto;box-shadow:none">${pixBox(1)}</div>`,'sm')}
+ if(m.type==='promo')return back(`${head('📢 Enviar promoção','Pelo seu WhatsApp, um cliente por vez',`if(ui.promo&&ui.promo.queue&&ui.promo.i<ui.promo.queue.length)promoEnd();if(ui.promo)ui.promo.queue=null;modal=null;render()`)}${promoModal()}`,'sm');
+ if(m.type==='vcfHelp')return back(`${head('📲 Contatos baixados',`${m.n} contato(s) no arquivo`)}<ol style="line-height:1.7;padding-left:20px;margin:0"><li>Abra o arquivo <b>.vcf</b> baixado no celular e toque em <b>Importar</b> (ou mande ele para você mesmo no WhatsApp e abra lá).</li><li>No <b>WhatsApp Business</b>: ⋮ → <b>Nova transmissão</b> (ou Ferramentas → Lista de transmissão) e adicione os clientes.</li><li>Agora é só mandar a promoção na lista: vai para todos de uma vez.</li></ol><p class="meta">Só recebe pela lista quem também salvou o número do restaurante. Para os outros, use <b>📢 Enviar promoção</b>. Da próxima vez o botão baixa só os clientes novos.</p><button class="btn primary block" onclick="modal=null;render()">Entendi</button>`,'sm');
  if(m.type==='customer'){
   const c=CUS().find(x=>x.id===m.id)||{name:m.name||'',phone:m.phone||'',address:m.address||'',notes:'',birthday:''},cf=m.table?`modal={type:'table',id:${m.table}};render()`:'modal=null;render()';
   return back(`${head(m.id?'Editar cliente':'Novo cliente','Clientes salvos aparecem para escolher na mesa e contam as visitas',cf)}<form id="custForm" class="form-grid" onsubmit="event.preventDefault();saveCustomer()">
